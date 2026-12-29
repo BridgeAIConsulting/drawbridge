@@ -11,6 +11,7 @@ import { bookingLog, bookings, users } from "@/lib/db/schema";
 import { PROVIDERS } from "@/lib/providers";
 import { atLeast, requirePage } from "@/lib/session";
 import { TurnOnMail } from "@/components/MailSwitch";
+import { PersonFilter } from "./PersonFilter";
 import { cancelMeeting, setOutcome, setReminders } from "./actions";
 import { withBase } from "@/lib/base";
 import { joinNames } from "@/lib/invite";
@@ -78,16 +79,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
       <div className="flex flex-wrap items-end justify-between gap-4 pt-6 pb-8">
         <h1 className="text-4xl font-bold">{past ? "Past meetings" : "Upcoming meetings"}</h1>
         <div className="flex flex-wrap items-center gap-3">
-          {everyone && (
-            <form className="flex gap-2" action={withBase("/admin")}>
-              {past && <input type="hidden" name="view" value="past" />}
-              <select className="field" name="host" defaultValue={picked?.id ?? ""} aria-label="Whose meetings">
-                <option value="">Everyone</option>
-                {team.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
-              <button className="btn-plain">Show</button>
-            </form>
-          )}
+          {everyone && <PersonFilter value={picked?.id ?? ""} past={past} team={team.map(({ id, name }) => ({ id, name }))} />}
           <Link className="btn-plain" href={past ? `/admin${picked && everyone ? `?host=${picked.id}` : ""}` : link({ view: "past" })}>{past ? "See upcoming" : "See past"}</Link>
         </div>
       </div>
