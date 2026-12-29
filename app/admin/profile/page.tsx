@@ -9,10 +9,10 @@ import { saveProfile, signOutEverywhere, setBookingEmails, setReminders } from "
 import { TurnOnMail } from "@/components/MailSwitch";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
+import { HoursEditor } from "./HoursEditor";
 import { ShareLinks } from "./ShareLinks";
 
 export const metadata: Metadata = { title: "My booking page" };
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const user = await requirePage();
@@ -39,21 +39,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <Field label="Job title" hint="Optional. Shown on your booking page."><input className="field" name="title" maxLength={100} defaultValue={user.title ?? ""} /></Field>
           <Field label="Link name" hint={`The last part of ${url}. Links you've already shared stop working if you change it.`}><input className="field" name="slug" required maxLength={60} defaultValue={user.slug} /></Field>
           <Field label="Time zone"><select className="field" name="timeZone" defaultValue={user.timeZone}>{zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}</select></Field>
-          <fieldset>
-            <legend className="font-semibold">Hours</legend>
-            {DAYS.map((name, day) => {
-              const range = user.hours[day]?.[0];
-              return (
-                <div key={name} className="flex flex-wrap items-center gap-x-4 border-b border-line py-1.5">
-                  <span className="w-36"><Check name={`day${day}`} label={name} defaultChecked={Boolean(range)} /></span>
-                  <span className="flex items-center gap-2">
-                    <input className="field w-34" type="time" name={`start${day}`} aria-label={`${name} start`} defaultValue={range?.start ?? "09:00"} /> to
-                    <input className="field w-34" type="time" name={`end${day}`} aria-label={`${name} end`} defaultValue={range?.end ?? "17:00"} />
-                  </span>
-                </div>
-              );
-            })}
-          </fieldset>
+          <HoursEditor hours={user.hours} />
           <Check name="blockTentative" label="Don't offer times when I have a tentative or unanswered invitation" defaultChecked={user.blockTentative} />
           <Field label="Your own video link" hint="Optional. Such as your Zoom personal meeting link. Used by meeting types that offer it."><input className="field" name="personalLink" type="url" maxLength={500} placeholder="https://" defaultValue={user.personalLink ?? ""} /></Field>
           <Field label="Where you meet in person" hint="Optional. Leave blank to use the company's address."><input className="field" name="address" maxLength={300} defaultValue={user.address ?? ""} /></Field>

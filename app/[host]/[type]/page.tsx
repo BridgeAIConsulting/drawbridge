@@ -38,9 +38,9 @@ export default async function BookPage({ params, searchParams }: Props) {
       company={company}
       side={
         <>
-          <Link href={withSource(hostPath(hosts), source)} className="underline underline-offset-4">{names}</Link>
-          <h1 className="mt-2 text-4xl leading-tight font-bold">{type.name}</h1>
-          <p className="mt-3 text-lg">{type.duration} minutes</p>
+          <Link href={withSource(hostPath(hosts), source)} className="text-soft underline underline-offset-4 hover:text-ink">{names}</Link>
+          <h1 className="mt-2 text-3xl leading-tight lg:text-4xl font-bold">{type.name}</h1>
+          <p className="mt-3 text-lg text-soft">{type.duration} minutes</p>
           {type.description && <p className="mt-5 whitespace-pre-line">{type.description}</p>}
         </>
       }

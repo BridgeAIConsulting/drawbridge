@@ -4,6 +4,7 @@ export interface FakeState {
   events: Map<string, FakeEvent>;
   accounts: Record<string, string>;
   denyMail: boolean;
+  calendarOff: boolean;
   mail: any[];
   calls: FakeCall[];
   intercept: null | ((call: FakeCall) => Response | undefined | Promise<Response | undefined>);

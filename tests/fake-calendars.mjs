@@ -11,6 +11,8 @@ export function createFakes() {
     accounts: {},
     /** Pretend the person unticked the email permission. */
     denyMail: false,
+    /** Pretend the Calendar API was never turned on in Google Cloud. */
+    calendarOff: false,
     mail: [],
     calls: [],
     /** Set to a function (call) => Response | undefined to force failures. */
@@ -102,6 +104,7 @@ export function createFakes() {
       return json(toGraph(e));
     }
     if (url.host === "www.googleapis.com") {
+      if (state.calendarOff) return json({ error: { code: 403, message: "Google Calendar API has not been used in project 123 before or it is disabled.", errors: [{ domain: "usageLimits", reason: "accessNotConfigured" }], status: "PERMISSION_DENIED", details: [{ reason: "SERVICE_DISABLED" }] } }, 403);
       const id = call.path.split("/events")[1].slice(1);
       if (!id && method === "GET") return json({ items: inRange(url.searchParams.get("timeMin"), url.searchParams.get("timeMax"), token).map(toGoogle) });
       if (!id) {

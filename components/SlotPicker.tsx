@@ -87,19 +87,20 @@ export function SlotPicker({ query, tz, onTz, selected, onSelect, refresh = 0 }:
     setMonth(`${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`);
   };
   const title = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, m - 1, 1)));
-  const arrow = "size-11 rounded-md text-xl hover:bg-wash disabled:opacity-25";
+  const arrow = "inline-grid size-11 place-items-center rounded-md hover:bg-wash disabled:opacity-25";
+  const chevron = (d: string) => <svg viewBox="0 0 16 16" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_13rem]">
+    <div className="grid gap-x-12 gap-y-8 xl:grid-cols-[minmax(0,1fr)_17rem]">
       <div>
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold" aria-live="polite">{title}</h2>
+          <h2 className="text-xl font-bold" aria-live="polite">{title}</h2>
           <div>
-            <button className={arrow} aria-label="Previous month" disabled={openMonth <= keys[0].slice(0, 7)} onClick={() => shift(-1)}>‹</button>
-            <button className={arrow} aria-label="Next month" disabled={openMonth >= keys.at(-1)!.slice(0, 7)} onClick={() => shift(1)}>›</button>
+            <button className={arrow} aria-label="Previous month" disabled={openMonth <= keys[0].slice(0, 7)} onClick={() => shift(-1)}>{chevron("M10 3 5 8l5 5")}</button>
+            <button className={arrow} aria-label="Next month" disabled={openMonth >= keys.at(-1)!.slice(0, 7)} onClick={() => shift(1)}>{chevron("m6 3 5 5-5 5")}</button>
           </div>
         </div>
-        <div className="mt-3 grid grid-cols-7 gap-1 text-center">
+        <div className="mt-3 grid grid-cols-7 gap-1.5 text-center">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <div key={d} className="pb-1 text-sm text-soft">{d}</div>)}
           {Array.from({ length: blanks }, (_, i) => <div key={`b${i}`} />)}
           {Array.from({ length: count }, (_, i) => {
@@ -114,7 +115,7 @@ export function SlotPicker({ query, tz, onTz, selected, onSelect, refresh = 0 }:
                 aria-pressed={active}
                 aria-label={label}
                 onClick={() => { setDay(key); onSelect(null); }}
-                className={`h-11 rounded-md tabular-nums ${active ? "bg-accent font-bold text-onaccent" : open ? "bg-wash font-semibold hover:ring-2 hover:ring-accent" : "text-[#a5a9ae]"}`}
+                className={`h-11 rounded-md tabular-nums sm:h-14 sm:text-lg ${active ? "bg-accent font-bold text-onaccent" : open ? "bg-accent/10 font-semibold hover:ring-2 hover:ring-accent" : "text-[#a5a9ae]"}`}
               >
                 {i + 1}
               </button>
@@ -124,8 +125,8 @@ export function SlotPicker({ query, tz, onTz, selected, onSelect, refresh = 0 }:
         <div className="mt-6 max-w-xs"><TimeZoneSelect value={tz} onChange={(z) => { onTz(z); setDay(null); setMonth(null); }} /></div>
       </div>
       <div>
-        <h2 className="flex min-h-11 items-center font-bold">{formatDay(days.get(openDay)![0], tz)}</h2>
-        <div className="mt-3 grid max-h-96 grid-cols-2 gap-2 overflow-y-auto p-0.5 sm:grid-cols-3 lg:grid-cols-1">
+        <h2 className="flex min-h-11 items-center text-lg font-bold">{formatDay(days.get(openDay)![0], tz)}</h2>
+        <div className="mt-3 grid max-h-[31rem] grid-cols-2 gap-2 overflow-y-auto p-0.5 [scrollbar-width:thin] sm:grid-cols-4 xl:grid-cols-2">
           {days.get(openDay)!.map((s) => (
             <button
               key={s}

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
+import { checkCalendar } from "@/lib/calendar";
 import { safeEqual } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { providers } from "@/lib/db/schema";
@@ -49,10 +50,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.redirect(`${appUrl()}/api/auth/${provider}/start?consent=1&tz=${encodeURIComponent(flow.timeZone)}`);
     }
     const canSend = service.hasMailScope(tokens.scopes);
-    await saveTokens(user, tokens, canSend, flow.mail);
+    const connected = await saveTokens(user, tokens, canSend, flow.mail);
     if (flow.mail && !canSend) throw new UserError("Permission to send email wasn't given, so nothing was turned on.");
     await startSession(user.id);
     if (setup) await lockSetup();
+    const problem = await checkCalendar(connected);
+    if (problem) return NextResponse.redirect(`${appUrl()}/admin/profile?error=${encodeURIComponent(problem)}`);
     return NextResponse.redirect(`${appUrl()}${setup ? "/admin/company" : flow.mail ? "/admin/profile" : "/admin"}`);
   } catch (e) {
     const message = e instanceof ProviderError && EXPLAIN[e.code] ? EXPLAIN[e.code] : publicMessage(e).message;

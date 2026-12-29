@@ -5,12 +5,16 @@ import { ProviderError, type Tokens } from "./types";
 
 export const redirectUri = (provider: string) => `${appUrl()}/api/auth/${provider}/callback`;
 
-async function fail(res: Response, what: string): Promise<never> {
+async function fail(res: Response, what: string, url = ""): Promise<never> {
   const text = await res.text();
   let code = String(res.status);
   try {
     const { error } = JSON.parse(text);
     code = typeof error === "string" ? error : (error?.code ?? code).toString();
+    // Google answers every refusal with 403 and puts the reason further in.
+    const reasons = [...(error?.errors ?? []), ...(error?.details ?? [])].map((d) => d?.reason);
+    if (reasons.some((r) => r === "accessNotConfigured" || r === "SERVICE_DISABLED")) code = url.startsWith("https://gmail.") ? "mail_off" : "calendar_off";
+    else if (reasons.includes("notACalendarUser")) code = "notACalendarUser";
   } catch {}
   // The response can contain guest details, so only the code goes into the message.
   throw new ProviderError(`${what} failed (${res.status} ${code})`, res.status, code);
@@ -30,7 +34,7 @@ export async function api<T>(what: string, accessToken: string, url: string, ini
     await new Promise((r) => setTimeout(r, Math.min(Number(res.headers.get("retry-after")) || 1, 3) * 1000));
     res = await attempt();
   }
-  if (!res.ok) await fail(res, what);
+  if (!res.ok) await fail(res, what, url);
   const text = await res.text();
   return (text ? JSON.parse(text) : null) as T;
 }

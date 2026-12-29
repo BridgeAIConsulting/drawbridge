@@ -102,9 +102,9 @@ Each person gives access to their own calendar only. Personal Gmail and Outlook.
 
 ### 6. Sign in and make a test booking
 
-1. On the same page, sign in with your work account and allow calendar access. You're now the admin.
+1. On the same page, sign in with your work account and allow calendar access. You're now the admin. Drawbridge checks that it can read your calendar, and tells you what to turn on if it can't.
 2. Under **Company**, add your name, logo and color.
-3. Under **My booking page**, check your time zone and hours, then save. Hours start as Monday to Friday, 9 to 5.
+3. Under **My booking page**, check your time zone and hours, then save. Hours start as Monday to Friday, 9 to 5. Use **+** to add another time to a day, for example to leave a lunch break.
 4. Open your booking link in a private window and book a meeting using a different email address, such as a personal one.
 5. Check that it's in your calendar and that the invitation arrived, then cancel it with the link in the invitation.
 
@@ -149,7 +149,7 @@ Point your domain at the server, and put Drawbridge behind a reverse proxy that 
 | `/tim+ann` | Tim and Ann together, up to 6 people |
 | `/tim?source=linkedin` | Any link with a source added, which is saved with the booking |
 
-Links come from the first part of each person's email address, so `tim@example.com` gets `/tim` and `tim.d@example.com` gets `/tim.d`. People can change theirs under **My booking page**, which also makes group links.
+Links come from the first part of each person's email address, so `tim@example.com` gets `/tim` and `tim.d@example.com` gets `/tim.d`. People can change theirs under **My booking page**, which also makes group links. Admins can change the last part, such as `30-minutes`, under **Meeting types**. Old links stop working when you change them.
 
 The source is only shown to staff. It counts people who book, not everyone who clicks. No cookies are used, so someone who comes back later through a plain link has no source.
 
