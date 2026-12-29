@@ -59,7 +59,7 @@ At [Bridge AI Consulting](https://github.com/BridgeAIConsulting) we built a sche
    **Save a copy of `APP_SECRET` in your password manager.** Vercel won't show it to you again, and you need it to finish setup.
 
 4. Choose **Deploy**. The site won't work yet, because it has no database.
-5. In the project, open **Storage**, create a **Neon** Postgres database and connect it to the project. This adds `DATABASE_URL` for you.
+5. In the project, open **Storage**, create a **Neon** Postgres database and connect it to the project. This adds `DATABASE_URL` for you. Leave **Managed Better Auth** off, because Drawbridge has its own sign-in, and leave any custom prefix empty.
 6. Open **Deployments**, choose the latest one and select **Redeploy**. Then open your site to carry on.
 
 If you miss something, your site tells you what's left to add.
