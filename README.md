@@ -44,8 +44,25 @@ At [Bridge AI Consulting](https://github.com/BridgeAIConsulting) we built a sche
 **Vercel**
 
 1. [Fork this repository](https://github.com/BridgeAIConsulting/drawbridge/fork) on GitHub. Your copy stays linked to this one, so you can get updates with one click.
-2. In Vercel, [create a new project](https://vercel.com/new), import your fork and deploy it.
-3. Open your site. It walks you through adding a database and a secret, then redeploying.
+2. In Vercel, [create a new project](https://vercel.com/new) and choose **Import** next to your fork.
+3. Fill in the **New Project** screen:
+
+   | Field | What to enter |
+   |---|---|
+   | Vercel Team | Your company's team. Vercel's free Hobby plan is for personal, non-commercial use, so a company needs Pro. |
+   | Project Name | Anything you like. It becomes your first web address, and you can add your own domain later. |
+   | Root Directory, Application Preset, Build and Output Settings | Leave as they are |
+   | Environment Variables: **Key** | `APP_SECRET` |
+   | Environment Variables: **Value** | A random password of at least 32 characters. A password manager can make one. |
+   | Environment Variables: **Environments** and the lock | Leave as they are |
+
+   **Save a copy of `APP_SECRET` in your password manager.** Vercel won't show it to you again, and you need it to finish setup.
+
+4. Choose **Deploy**. The site won't work yet, because it has no database.
+5. In the project, open **Storage**, create a **Neon** Postgres database and connect it to the project. This adds `DATABASE_URL` for you.
+6. Open **Deployments**, choose the latest one and select **Redeploy**. Then open your site to carry on.
+
+If you miss something, your site tells you what's left to add.
 
 A fork of a public repository is always public. That's fine, because your secrets and data are never stored in it.
 
