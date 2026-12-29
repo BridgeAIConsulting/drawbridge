@@ -6,8 +6,6 @@ Drawbridge is an open-source alternative to paid scheduling tools, for companies
 
 ![A booking page with a calendar and available times](docs/images/booking-page.png)
 
-> **Early version.** It has been tested against simulated Microsoft and Google services, but not yet used by a real team. Try it with a test account first.
-
 ## Why we built it
 
 Booking a meeting is simple: find a time that works and send an invitation. Yet the usual choice is between emailing back and forth and paying a monthly fee per person for a service that holds your clients' details and has access to your team's calendars.
