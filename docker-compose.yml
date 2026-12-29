@@ -1,0 +1,24 @@
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgresql://drawbridge:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/drawbridge
+      APP_SECRET: ${APP_SECRET:?Set APP_SECRET in .env}
+      APP_URL: ${APP_URL:?Set APP_URL in .env}
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: drawbridge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U drawbridge"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  db:
