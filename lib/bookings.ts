@@ -175,7 +175,7 @@ async function notifyHost(host: User, booking: Booking, headline: string) {
   ].filter((r): r is [string, string] => Boolean(r[1]));
   const html = `<p>${escapeHtml(headline)}</p><p>${rows.map(([k, v]) => `<b>${escapeHtml(k)}:</b> ${escapeHtml(v)}`).join("<br>")}</p>`;
   try {
-    await withCalendar(host, (p, token) => p.sendMail(token, host.email, `${headline}: ${booking.guestName}`.replace(/\s+/g, " "), html));
+    await withCalendar(host, (p, token) => p.sendMail(token, { to: [host.email], subject: `${headline}: ${booking.guestName}`.replace(/\s+/g, " "), html, keepCopy: false }));
   } catch (e) {
     console.error("Could not email the host", e);
   }
@@ -293,7 +293,7 @@ async function applyCalendar(booking: Booking, event: CalendarEvent | null): Pro
     change = { status: "cancelled" };
     action = "cancelled";
   } else if (event.start.getTime() !== booking.startsAt.getTime() || event.end.getTime() !== booking.endsAt.getTime()) {
-    change = { startsAt: event.start, endsAt: event.end };
+    change = { startsAt: event.start, endsAt: event.end, timeSetAt: new Date() };
     action = "moved";
   } else if (event.joinUrl && !booking.joinUrl) {
     // Video links are sometimes ready a moment after the event is.
@@ -368,7 +368,7 @@ export async function rescheduleBooking(id: string, start: Date, actor: string):
   const moved = await claim(hosts, type, start, booking.id, async (tx) => {
     const [row] = await tx
       .update(bookings)
-      .set({ startsAt: start, endsAt: new Date(start.getTime() + type.duration * MINUTE), updatedAt: new Date() })
+      .set({ startsAt: start, endsAt: new Date(start.getTime() + type.duration * MINUTE), timeSetAt: new Date(), updatedAt: new Date() })
       .where(and(eq(bookings.id, id), eq(bookings.status, "confirmed"), eq(bookings.startsAt, booking.startsAt)))
       .returning();
     if (!row) throw new UserError("This meeting was just changed. Please reload the page.", 409);
@@ -379,7 +379,7 @@ export async function rescheduleBooking(id: string, start: Date, actor: string):
   } catch (e) {
     await db()
       .update(bookings)
-      .set({ startsAt: booking.startsAt, endsAt: booking.endsAt, updatedAt: new Date() })
+      .set({ startsAt: booking.startsAt, endsAt: booking.endsAt, timeSetAt: booking.timeSetAt, updatedAt: new Date() })
       .where(and(eq(bookings.id, id), eq(bookings.startsAt, moved.startsAt)));
     throw e;
   }

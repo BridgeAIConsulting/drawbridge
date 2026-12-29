@@ -64,7 +64,8 @@ export interface OAuthFlow {
   provider: string;
   state: string;
   verifier: string;
-  mail: boolean;
+  /** What they're turning on, if this is about sending email. */
+  mail: "bookings" | "reminders" | null;
   forced: boolean;
   timeZone: string;
 }

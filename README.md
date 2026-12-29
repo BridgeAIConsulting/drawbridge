@@ -22,11 +22,12 @@ At [Bridge AI Consulting](https://github.com/BridgeAIConsulting) we built a sche
 - **Book several people at once.** `/tim+ann` only offers times when both are free, even if one uses Outlook and the other Google.
 - **Ask what you need to know.** Add your own questions to each type of meeting, and see the answers before the call.
 - **See what brings people in.** Tag a link for LinkedIn or your email signature, and Drawbridge counts the bookings from each.
+- **Fewer no-shows.** Guests get an email reminder from the host's own address, with the link to join, reschedule or cancel.
 - **No double bookings.** Drawbridge checks the calendar again at the moment someone books.
 - **Your calendar stays in charge.** Move or delete a meeting in Outlook or Google and Drawbridge follows, so there's no second system to keep up to date.
 - **It's yours to change.** The code is MIT licensed, so you can adapt it to how your company works.
 
-**It's a good fit if** your company uses Microsoft 365 or Google Workspace, and someone can spend a little time on setup. **It isn't yet if** you use a personal Gmail or Outlook.com account, or need reminders, repeating meetings or payments.
+**It's a good fit if** your company uses Microsoft 365 or Google Workspace, and someone can spend a little time on setup. **It isn't yet if** you use a personal Gmail or Outlook.com account, or need repeating meetings or payments.
 
 ## What you get
 
@@ -36,7 +37,7 @@ At [Bridge AI Consulting](https://github.com/BridgeAIConsulting) we built a sche
 
 ![The staff page listing upcoming meetings](docs/images/meetings.png)
 
-**Not built yet:** automatic reminders, repeating meetings, links that pick whoever is free, and managing meetings from Claude.
+**Not built yet:** repeating meetings, links that pick whoever is free, and managing meetings from Claude.
 
 ## Set it up
 
@@ -66,7 +67,7 @@ Open your site. It walks you through registering the app and shows the exact add
 |---|---|---|
 | Who can sign in | Your organization only | Your organization only (choose "Internal") |
 | Permissions | Read your profile, read and change your calendar | Read your profile, see and change your calendar events |
-| Only if a host turns on booking emails | Send email as you | Send email as you |
+| Only if a host turns on reminders or booking emails | Send email as you | Send email as you |
 
 Each person gives access to their own calendar only. Personal Gmail and Outlook.com accounts aren't supported.
 
@@ -109,6 +110,15 @@ For a group link:
 If you change the address, [update the redirect address](docs/domain.md#update-microsoft-and-google) in Microsoft Entra or Google Cloud too.
 
 **Locked out?** This usually means the client secret expired. Go to `/setup`, enter `APP_SECRET` and save a new one.
+
+## Reminders
+
+Admins choose up to two reminders for each meeting type, from an hour to a week before. The default is one day before.
+
+- They're sent from the host's own Outlook or Gmail, so each host has to allow it once. **People** shows who hasn't.
+- Just before sending, Drawbridge checks the host's calendar, so guests aren't reminded about a meeting that has been cancelled or moved.
+- If someone books or moves a meeting after a reminder was due, that one is skipped.
+- With Docker, reminders go out within about 5 minutes of the time you choose. On Vercel it can be up to 30 minutes on the free plan and about 15 on paid plans.
 
 ## Good to know
 

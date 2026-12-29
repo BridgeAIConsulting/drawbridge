@@ -22,7 +22,7 @@ export async function accessToken(user: User, forceRefresh = false): Promise<str
   const [config] = await db().select().from(providers).where(eq(providers.id, user.provider));
   if (!config) throw new CalendarDisconnected();
   try {
-    const tokens = await PROVIDERS[user.provider].refresh(config, decrypt(user.refreshToken), user.mailEnabled);
+    const tokens = await PROVIDERS[user.provider].refresh(config, decrypt(user.refreshToken), user.mailEnabled || user.remindersEnabled === true);
     const update = {
       accessToken: encrypt(tokens.accessToken),
       accessExpiresAt: tokens.expiresAt,

@@ -9,6 +9,8 @@ export function createFakes() {
     events: new Map(), // id -> { start, end, show, cancelled, body, attendees }
     /** email -> access token. People listed here have their own calendar and get a copy of invitations. */
     accounts: {},
+    /** Pretend the person unticked the email permission. */
+    denyMail: false,
     mail: [],
     calls: [],
     /** Set to a function (call) => Response | undefined to force failures. */
@@ -76,14 +78,14 @@ export function createFakes() {
       return json({ access_token: "ms-token", refresh_token: "ms-refresh", expires_in: 3600, scope: body.scope ?? `User.Read Calendars.ReadWrite${body.code === "with-refresh" ? " Mail.Send" : ""}` });
     }
     if (url.host === "oauth2.googleapis.com") {
-      return json({ access_token: "g-token", expires_in: 3600, scope: "openid https://www.googleapis.com/auth/calendar.events", ...(body.code === "with-refresh" ? { refresh_token: "g-refresh" } : {}) });
+      return json({ access_token: "g-token", expires_in: 3600, scope: `openid https://www.googleapis.com/auth/calendar.events${body.code === "with-refresh" && !state.denyMail ? " https://www.googleapis.com/auth/gmail.send" : ""}`, ...(body.code === "with-refresh" ? { refresh_token: "g-refresh" } : {}) });
     }
     if (url.host === "openidconnect.googleapis.com") return json(state.profiles.google);
     if (url.host === "graph.microsoft.com") {
       const path = call.path.replace("/v1.0/me", "");
       if (path === "") return json(state.profiles.microsoft);
       if (path === "/calendarView") return json({ value: inRange(url.searchParams.get("startDateTime"), url.searchParams.get("endDateTime"), token).map(toGraph) });
-      if (path === "/sendMail") return state.mail.push(body.message), json(null, 202);
+      if (path === "/sendMail") return state.mail.push({ ...body.message, to: body.message.toRecipients.map((r) => r.emailAddress.address) }), json(null, 202);
       if (path === "/events" && method === "POST") {
         const again = [...state.events.values()].find((e) => e.key === body.transactionId);
         if (again) return json(toGraph(again), 201);
@@ -124,7 +126,7 @@ export function createFakes() {
       const [head, ...body] = Buffer.from(rawMail(init), "base64url").toString().split("\r\n\r\n");
       const subject = /^Subject: (.*)$/m.exec(head)[1].trim().replace(/=\?UTF-8\?B\?(.*?)\?=\s*/gi, (_, b) => Buffer.from(b, "base64").toString());
       const text = /base64/i.test(head) ? Buffer.from(body.join(""), "base64").toString() : body.join("\r\n\r\n");
-      state.mail.push({ subject, body: { content: text }, head });
+      state.mail.push({ subject, body: { content: text }, head, to: /^To: (.*)$/m.exec(head)[1].trim().split(", ") });
       return json({ id: "sent" });
     }
     throw new Error(`Unexpected request to ${url.host}`);

@@ -12,7 +12,7 @@ const STEPS: Record<ProviderId, { title: string; where: string; steps: React.Rea
     steps: [
       <>Open <b>App registrations</b> in Microsoft Entra and choose <b>New registration</b>.</>,
       <>Choose accounts in <b>this organizational directory only</b>. Under Redirect URI pick <b>Web</b> and paste the address below.</>,
-      <>Under <b>API permissions</b>, add these Microsoft Graph <b>delegated</b> permissions: User.Read, offline_access, Calendars.ReadWrite. Add Mail.Send too if hosts want booking emails.</>,
+      <>Under <b>API permissions</b>, add these Microsoft Graph <b>delegated</b> permissions: User.Read, offline_access, Calendars.ReadWrite. Add Mail.Send too if you want guest reminders or booking emails.</>,
       <>Choose <b>Grant admin consent</b>, so your team isn&rsquo;t stopped by an approval screen.</>,
       <>Under <b>Certificates &amp; secrets</b>, create a client secret and copy its <b>Value</b> (not its ID).</>,
     ],
@@ -21,7 +21,7 @@ const STEPS: Record<ProviderId, { title: string; where: string; steps: React.Rea
     title: "Google Workspace",
     where: "https://console.cloud.google.com/auth/clients",
     steps: [
-      <>In Google Cloud, create a project and turn on the <b>Google Calendar API</b>. Turn on the <b>Gmail API</b> too if hosts want booking emails.</>,
+      <>In Google Cloud, create a project and turn on the <b>Google Calendar API</b>. Turn on the <b>Gmail API</b> too if you want guest reminders or booking emails.</>,
       <>Set up the consent screen and choose <b>Internal</b>, so only your organization can use it and Google doesn&rsquo;t need to review it.</>,
       <>Create an OAuth client of type <b>Web application</b>.</>,
       <>Under <b>Authorized redirect URIs</b>, paste the address below.</>,

@@ -1,4 +1,4 @@
-import { boolean, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 export type ProviderId = "microsoft" | "google";
 /** admin: everything. manager: everyone's meetings. member: their own meetings. */
@@ -54,7 +54,10 @@ export const users = pgTable(
     accessToken: text("access_token"), // encrypted
     accessExpiresAt: at("access_expires_at"),
     connected: boolean("connected").notNull().default(false),
+    /** Email them when someone books, moves or cancels. */
     mailEnabled: boolean("mail_enabled").notNull().default(false),
+    /** Send reminders to guests from their mailbox. null = not asked yet. */
+    remindersEnabled: boolean("reminders_enabled"),
     lastSyncedAt: at("last_synced_at"),
     createdAt: at("created_at").notNull().defaultNow(),
   },
@@ -81,6 +84,8 @@ export const eventTypes = pgTable("event_types", {
   locations: jsonb("locations").$type<Location[]>().notNull(),
   requirePhone: boolean("require_phone").notNull().default(false),
   questions: jsonb("questions").$type<Question[]>().notNull().default([]),
+  /** Minutes before the meeting. */
+  reminders: jsonb("reminders").$type<number[]>().notNull().default([1440]),
   titleTemplate: text("title_template").notNull().default("{meeting}: {guest} and {host}"),
   hostIds: jsonb("host_ids").$type<string[] | null>(), // null = everyone
   active: boolean("active").notNull().default(true),
@@ -115,11 +120,26 @@ export const bookings = pgTable(
     /** The same on every attendee's calendar, unlike externalId. */
     icalUid: text("ical_uid"),
     status: text("status").$type<"pending" | "confirmed" | "cancelled" | "failed">().notNull().default("pending"),
+    /** When the current time was chosen, by booking or by moving the meeting. */
+    timeSetAt: at("time_set_at").notNull().defaultNow(),
     outcome: text("outcome").$type<"completed" | "no_show">(),
     createdAt: at("created_at").notNull().defaultNow(),
     updatedAt: at("updated_at").notNull().defaultNow(),
   },
   (t) => [index("bookings_host_start").on(t.hostId, t.startsAt), index("bookings_guest").on(t.guestEmail)],
+);
+
+/** One row per reminder for each time a meeting was set to, so moving it means a new reminder. */
+export const reminders = pgTable(
+  "reminders",
+  {
+    bookingId: uuid("booking_id").notNull().references(() => bookings.id, { onDelete: "cascade" }),
+    startsAt: at("starts_at").notNull(),
+    minutes: integer("minutes").notNull(),
+    status: text("status").$type<"sending" | "sent" | "failed">().notNull().default("sending"),
+    attempts: integer("attempts").notNull().default(1),
+  },
+  (t) => [primaryKey({ columns: [t.bookingId, t.startsAt, t.minutes] })],
 );
 
 export const bookingLog = pgTable(

@@ -17,6 +17,12 @@ const config: NextConfig = {
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
   // When the company's website forwards a path here, forms are sent from its address rather than ours.
   experimental: { serverActions: { allowedOrigins: site ? [site.host] : [] } },
+  // Vercel's reminder timer always calls /api/reminders, so pass it on when the site lives under a path.
+  async rewrites() {
+    if (!basePath) return [];
+    const origin = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : site!.origin;
+    return [{ source: "/api/reminders", destination: `${origin}${basePath}/api/reminders`, basePath: false }];
+  },
   serverExternalPackages: ["pg"],
   async headers() {
     return [

@@ -48,12 +48,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       if (flow.forced) throw new UserError("Google didn't allow ongoing calendar access. Please try again.");
       return NextResponse.redirect(`${appUrl()}/api/auth/${provider}/start?consent=1&tz=${encodeURIComponent(flow.timeZone)}`);
     }
-    await saveTokens(user, tokens, flow.mail ? service.hasMailScope(tokens.scopes) : undefined);
+    const canSend = service.hasMailScope(tokens.scopes);
+    await saveTokens(user, tokens, canSend, flow.mail);
+    if (flow.mail && !canSend) throw new UserError("Permission to send email wasn't given, so nothing was turned on.");
     await startSession(user.id);
     if (setup) await lockSetup();
     return NextResponse.redirect(`${appUrl()}${setup ? "/admin/company" : flow.mail ? "/admin/profile" : "/admin"}`);
   } catch (e) {
     const message = e instanceof ProviderError && EXPLAIN[e.code] ? EXPLAIN[e.code] : publicMessage(e).message;
-    return NextResponse.redirect(`${appUrl()}/login?error=${encodeURIComponent(message)}`);
+    const back = flow?.mail && (await currentUser()) ? "/admin/profile" : "/login";
+    return NextResponse.redirect(`${appUrl()}${back}?error=${encodeURIComponent(message)}`);
   }
 }

@@ -87,14 +87,17 @@ export async function signIn(opts: {
   return updated;
 }
 
-export async function saveTokens(user: User, tokens: Tokens, mail: boolean | undefined): Promise<User> {
+export async function saveTokens(user: User, tokens: Tokens, canSend: boolean, turnOn: "bookings" | "reminders" | null): Promise<User> {
+  const needsMail = user.mailEnabled || user.remindersEnabled;
   const [updated] = await db()
     .update(users)
     .set({
       accessToken: encrypt(tokens.accessToken),
-      accessExpiresAt: tokens.expiresAt,
+      // An ordinary sign-in may give a token that can't send email. Marking it as expired fetches one that can.
+      accessExpiresAt: needsMail && !canSend ? new Date(0) : tokens.expiresAt,
       ...(tokens.refreshToken ? { refreshToken: encrypt(tokens.refreshToken) } : {}),
-      ...(mail === undefined ? {} : { mailEnabled: mail }),
+      ...(canSend && turnOn === "bookings" ? { mailEnabled: true } : {}),
+      ...(canSend && turnOn === "reminders" ? { remindersEnabled: true } : {}),
       connected: true,
     })
     .where(eq(users.id, user.id))
@@ -128,6 +131,6 @@ export async function removeUser(userId: string) {
   await db().delete(sessions).where(eq(sessions.userId, userId));
   await db()
     .update(users)
-    .set({ status: "disabled", connected: false, mailEnabled: false, refreshToken: null, accessToken: null, accessExpiresAt: null, provider: null, subject: null })
+    .set({ status: "disabled", connected: false, mailEnabled: false, remindersEnabled: null, refreshToken: null, accessToken: null, accessExpiresAt: null, provider: null, subject: null })
     .where(eq(users.id, userId));
 }
