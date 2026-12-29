@@ -13,14 +13,18 @@ export const slugify = (s: string) =>
   s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 
 export function assertSlug(slug: string) {
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 60) {
-    throw new UserError("Links can only use lowercase letters, numbers and dashes.");
+  if (!/^[a-z0-9]+([._-]+[a-z0-9]+)*$/.test(slug) || slug.length > 60) {
+    throw new UserError("Links can only use lowercase letters, numbers, dots and dashes.");
   }
   if (RESERVED.includes(slug)) throw new UserError(`"${slug}" is reserved. Please choose another link.`);
 }
 
-async function freeSlug(base: string): Promise<string> {
-  const root = slugify(base) || "host";
+/**
+ * People's links come from their email address (tim.d@company.com gets /tim.d), because names repeat
+ * and work addresses don't. A number is only added if two email domains share the same first part.
+ */
+async function freeSlug(email: string): Promise<string> {
+  const root = email.split("@")[0].toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^[._-]+|[._-]+$/g, "").slice(0, 60) || "host";
   for (let n = 1; ; n++) {
     const slug = n === 1 && !RESERVED.includes(root) ? root : `${root}-${n + (n === 1 ? 1 : 0)}`;
     const [taken] = await db().select({ id: users.id }).from(users).where(eq(users.slug, slug));
@@ -37,7 +41,7 @@ export async function inviteUser(email: string, name: string, role: Role): Promi
   }
   const [user] = await db()
     .insert(users)
-    .values({ email, name, role, slug: await freeSlug(name || email.split("@")[0]), hours: DEFAULT_HOURS })
+    .values({ email, name, role, slug: await freeSlug(email), hours: DEFAULT_HOURS })
     .returning();
   return user;
 }

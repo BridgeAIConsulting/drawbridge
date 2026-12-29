@@ -4,6 +4,7 @@ import { PROVIDERS } from "@/lib/providers";
 import { atLeast, requirePage } from "@/lib/session";
 import { signOut } from "./actions";
 import { NavLink } from "./NavLink";
+import { withBase } from "@/lib/base";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePage();
@@ -34,7 +35,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {!user.connected && (
         <p role="alert" className="mb-4 rounded-md border border-bad px-4 py-3">
           <b className="text-bad">Your calendar is disconnected, so nobody can book you.</b>{" "}
-          {user.provider && <a className="font-semibold underline" href={`/api/auth/${user.provider}/start?consent=1`}>Reconnect it</a>}
+          {user.provider && <a className="font-semibold underline" href={withBase(`/api/auth/${user.provider}/start?consent=1`)}>Reconnect it</a>}
         </p>
       )}
       {warnings.map((w) => <p key={w} role="alert" className="mb-4 rounded-md border border-bad px-4 py-3">{w}</p>)}

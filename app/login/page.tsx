@@ -5,6 +5,7 @@ import { SignInButtons } from "@/components/SignInButtons";
 import { getCompany, getProviders, hasAdmin } from "@/lib/company";
 import { PROVIDERS } from "@/lib/providers";
 import { currentUser } from "@/lib/session";
+import { withBase } from "@/lib/base";
 
 export const metadata: Metadata = { title: "Staff sign-in" };
 
@@ -20,7 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <p className="mt-2 mb-6 text-soft">Signing in also connects your calendar, so people can book time with you.</p>
       {error && <p role="alert" className="mb-6 rounded-md border border-bad px-4 py-3 text-bad">{error.slice(0, 300)}</p>}
       <SignInButtons providers={providers.map((p) => ({ id: p.id, label: PROVIDERS[p.id].label }))} />
-      {!ready && <p className="mt-6"><a className="underline" href="/setup">Back to setup</a></p>}
+      {!ready && <p className="mt-6"><a className="underline" href={withBase("/setup")}>Back to setup</a></p>}
     </main>
   );
 }

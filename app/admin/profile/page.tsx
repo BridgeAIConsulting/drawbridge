@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { and, eq, ne } from "drizzle-orm";
 import { ActionForm } from "@/components/ActionForm";
 import { CopyButton } from "@/components/CopyButton";
 import { Check, Field, Section } from "@/components/ui";
@@ -6,13 +7,20 @@ import { typesFor } from "@/lib/bookings";
 import { appUrl } from "@/lib/env";
 import { requirePage } from "@/lib/session";
 import { saveProfile, signOutEverywhere, turnOffMail } from "../actions";
+import { withBase } from "@/lib/base";
+import { db } from "@/lib/db";
+import { users } from "@/lib/db/schema";
+import { GroupLink } from "./GroupLink";
 
 export const metadata: Metadata = { title: "My booking page" };
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export default async function ProfilePage() {
   const user = await requirePage();
-  const types = await typesFor(user);
+  const [types, team] = await Promise.all([
+    typesFor(user),
+    db().select().from(users).where(and(eq(users.status, "active"), ne(users.id, user.id))).orderBy(users.name),
+  ]);
   const url = `${appUrl()}/${user.slug}`;
   const links = [{ name: "All meeting types", url }, ...types.map((t) => ({ name: t.name, url: `${url}/${t.slug}` }))];
   const zones = [...new Set([user.timeZone, "UTC", ...Intl.supportedValuesOf("timeZone")])].sort();
@@ -29,6 +37,11 @@ export default async function ProfilePage() {
           ))}
         </ul>
       </Section>
+      {team.length > 0 && (
+        <Section title="Meet together" intro="Make a link that only offers times when all of you are free. The invitation comes from you.">
+          <GroupLink base={appUrl()} me={user.slug} team={team.map(({ slug, name }) => ({ slug, name }))} />
+        </Section>
+      )}
       <Section title="Details and hours" intro="People can book you during these hours, except when your calendar says you're busy.">
         <ActionForm action={saveProfile} submit="Save" className="grid gap-5">
           <Field label="Name"><input className="field" name="name" required maxLength={100} defaultValue={user.name} /></Field>
@@ -61,7 +74,7 @@ export default async function ProfilePage() {
         ) : (
           <>
             <p className="mb-4">Off. Turning this on asks for one more permission: sending email as you. It&rsquo;s only used to email you.</p>
-            {user.provider && <a className="btn-plain" href={`/api/auth/${user.provider}/start?mail=1&consent=1`}>Turn on booking emails</a>}
+            {user.provider && <a className="btn-plain" href={withBase(`/api/auth/${user.provider}/start?mail=1&consent=1`)}>Turn on booking emails</a>}
           </>
         )}
       </Section>

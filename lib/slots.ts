@@ -36,8 +36,16 @@ export function bookingWindow(rules: Pick<SlotRules, "minNoticeHours" | "maxDays
   return { start: new Date(now.getTime() + rules.minNoticeHours * 60 * MINUTE), end: addDays(now, rules.maxDaysAhead) };
 }
 
-/** Every start time that's inside the host's hours, inside the booking window and clear of busy time. */
-export function computeSlots(rules: SlotRules, busy: Interval[], now: Date): Date[] {
+/** Whether a meeting fits inside someone's hours on that day, wherever they are. */
+function isOpen(person: Pick<SlotRules, "hours" | "timeZone">, start: Date, duration: number): boolean {
+  const date = formatInTimeZone(start, person.timeZone, "yyyy-MM-dd");
+  const ranges = person.hours[new Date(`${date}T12:00:00Z`).getUTCDay()] ?? [];
+  const at = (time: string) => fromZonedTime(`${date}T${time}:00`, person.timeZone).getTime();
+  return ranges.some((r) => at(r.start) <= start.getTime() && start.getTime() + duration * MINUTE <= at(r.end));
+}
+
+/** Every start time that's inside the host's hours, inside the booking window and clear of busy time. With others, it has to suit their hours too. */
+export function computeSlots(rules: SlotRules, busy: Interval[], now: Date, others: Pick<SlotRules, "hours" | "timeZone">[] = []): Date[] {
   const window = bookingWindow(rules, now);
   const sorted = [...busy].sort((a, b) => a.start.getTime() - b.start.getTime());
   const slots: Date[] = [];
@@ -54,7 +62,7 @@ export function computeSlots(rules: SlotRules, busy: Interval[], now: Date): Dat
         const slot = new Date(start);
         if (slot < window.start || slot > window.end) continue;
         const needed = withBuffers(slot, rules);
-        if (!sorted.some((b) => overlaps(needed, b))) slots.push(slot);
+        if (!sorted.some((b) => overlaps(needed, b)) && others.every((o) => isOpen(o, slot, rules.duration))) slots.push(slot);
       }
     }
   }

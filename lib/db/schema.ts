@@ -88,6 +88,8 @@ export const bookings = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     hostId: uuid("host_id").notNull().references(() => users.id),
+    /** Teammates in a group meeting. The host sends the invitation, and these people are invited to it. */
+    coHostIds: jsonb("co_host_ids").$type<string[]>().notNull().default([]),
     eventTypeId: uuid("event_type_id").references(() => eventTypes.id, { onDelete: "set null" }),
     typeName: text("type_name").notNull(),
     startsAt: at("starts_at").notNull(),
@@ -103,6 +105,8 @@ export const bookings = pgTable(
     joinUrl: text("join_url"),
     provider: text("provider").$type<ProviderId>().notNull(),
     externalId: text("external_id"),
+    /** The same on every attendee's calendar, unlike externalId. */
+    icalUid: text("ical_uid"),
     status: text("status").$type<"pending" | "confirmed" | "cancelled" | "failed">().notNull().default("pending"),
     outcome: text("outcome").$type<"completed" | "no_show">(),
     createdAt: at("created_at").notNull().defaultNow(),

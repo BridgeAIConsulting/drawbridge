@@ -22,7 +22,7 @@ export async function signOut() {
 /** Members can only touch their own meetings. Managers and admins can touch anyone's. */
 async function bookingFor(user: User, id: string) {
   const loaded = await loadBooking(uuid(id));
-  if (!loaded || (loaded.host.id !== user.id && !atLeast(user, "manager"))) throw new UserError("We couldn't find that meeting.", 404);
+  if (!loaded || (![loaded.host, ...loaded.coHosts].some((h) => h.id === user.id) && !atLeast(user, "manager"))) throw new UserError("We couldn't find that meeting.", 404);
   return loaded.booking;
 }
 

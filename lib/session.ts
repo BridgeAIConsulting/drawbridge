@@ -1,6 +1,7 @@
 import { and, eq, gt, lt } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { basePath } from "./base";
 import { randomToken, seal, sha256, unseal } from "./crypto";
 import { db } from "./db";
 import { sessions, users, type Role, type User } from "./db/schema";
@@ -8,24 +9,29 @@ import { isHttps } from "./env";
 import { UserError } from "./errors";
 
 const DAYS = 30;
-const cookie = (maxAge: number) => ({ httpOnly: true, sameSite: "lax" as const, secure: isHttps(), path: "/", maxAge });
+// The domain may also host the company's website, so cookies get their own names and stay on our path.
+const SESSION = "drawbridge_session";
+const OAUTH = "drawbridge_oauth";
+const SETUP = "drawbridge_setup";
+const cookiePath = basePath || "/";
+const cookie = (maxAge: number) => ({ httpOnly: true, sameSite: "lax" as const, secure: isHttps(), path: cookiePath, maxAge });
 
 export async function startSession(userId: string) {
   const token = randomToken();
   await db().delete(sessions).where(lt(sessions.expiresAt, new Date()));
   await db().insert(sessions).values({ tokenHash: sha256(token), userId, expiresAt: new Date(Date.now() + DAYS * 86_400_000) });
-  (await cookies()).set("session", token, cookie(DAYS * 86_400));
+  (await cookies()).set(SESSION, token, cookie(DAYS * 86_400));
 }
 
 export async function endSession() {
   const store = await cookies();
-  const token = store.get("session")?.value;
+  const token = store.get(SESSION)?.value;
   if (token) await db().delete(sessions).where(eq(sessions.tokenHash, sha256(token)));
-  store.delete("session");
+  store.delete({ name: SESSION, path: cookiePath });
 }
 
 export async function currentUser(): Promise<User | null> {
-  const token = (await cookies()).get("session")?.value;
+  const token = (await cookies()).get(SESSION)?.value;
   if (!token) return null;
   const [row] = await db()
     .select({ user: users })
@@ -64,19 +70,19 @@ export interface OAuthFlow {
 }
 
 export async function saveFlow(flow: OAuthFlow) {
-  (await cookies()).set("oauth", seal("oauth", flow, 600), cookie(600));
+  (await cookies()).set(OAUTH, seal("oauth", flow, 600), cookie(600));
 }
 
 export async function takeFlow(): Promise<OAuthFlow | null> {
   const store = await cookies();
-  const flow = unseal<OAuthFlow>("oauth", store.get("oauth")?.value);
-  store.delete("oauth");
+  const flow = unseal<OAuthFlow>("oauth", store.get(OAUTH)?.value);
+  store.delete({ name: OAUTH, path: cookiePath });
   return flow;
 }
 
 /** Set once someone enters APP_SECRET on the setup page. */
 export async function unlockSetup() {
-  (await cookies()).set("setup", seal("setup", { ok: true }, 3600), cookie(3600));
+  (await cookies()).set(SETUP, seal("setup", { ok: true }, 3600), cookie(3600));
 }
-export const setupUnlocked = async () => unseal("setup", (await cookies()).get("setup")?.value) !== null;
-export const lockSetup = async () => (await cookies()).delete("setup");
+export const setupUnlocked = async () => unseal("setup", (await cookies()).get(SETUP)?.value) !== null;
+export const lockSetup = async () => (await cookies()).delete({ name: SETUP, path: cookiePath });

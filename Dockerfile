@@ -3,6 +3,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# The path in APP_URL, if there is one, is built in. Build again if it changes.
+ARG APP_URL
 RUN npm run build && npm prune --omit=dev
 
 FROM node:22-slim

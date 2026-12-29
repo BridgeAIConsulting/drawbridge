@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { formatDay, formatTime, SlotPicker, useTimeZone } from "@/components/SlotPicker";
 import type { Location } from "@/lib/db/schema";
+import { withBase } from "@/lib/base";
 
 interface Booked {
   start: string;
@@ -35,7 +36,7 @@ export function BookingForm({ host, hostName, type, duration, requirePhone, loca
     setSending(true);
     setError(null);
     try {
-      const res = await fetch("/api/book", {
+      const res = await fetch(withBase("/api/book"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...form, host, type, start: slot, timeZone: tz, location, extraGuests: form.extraGuests.split(/[\s,;]+/).filter(Boolean) }),
@@ -68,7 +69,7 @@ export function BookingForm({ host, hostName, type, duration, requirePhone, loca
           <p className="mt-4"><a className="font-semibold underline" href={booked.joinUrl} rel="noopener noreferrer">Video call link</a></p>
         ) : booked.locationText && <p className="mt-4">{booked.locationText}</p>}
         <p className="mt-6">A calendar invitation is on its way to <b>{email}</b>.</p>
-        <p className="mt-2">Need to make a change? <a className="font-semibold underline" href={`/m/${booked.manage}`}>Reschedule or cancel</a></p>
+        <p className="mt-2">Need to make a change? <a className="font-semibold underline" href={withBase(`/m/${booked.manage}`)}>Reschedule or cancel</a></p>
       </div>
     );
   }

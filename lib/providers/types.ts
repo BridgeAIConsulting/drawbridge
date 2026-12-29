@@ -2,6 +2,8 @@ import type { Provider, ProviderId } from "../db/schema";
 
 export interface CalendarEvent {
   id: string;
+  /** Shared by every attendee's copy of the event. */
+  uid: string | null;
   start: Date;
   end: Date;
   /** free events never block a time; tentative ones depend on the host's setting. */
@@ -9,6 +11,8 @@ export interface CalendarEvent {
   cancelled: boolean;
   joinUrl: string | null;
 }
+
+export type CreatedEvent = Pick<CalendarEvent, "id" | "uid" | "joinUrl">;
 
 export interface NewEvent {
   /** Our booking id. Sent along so a retried request can't create a second event. */
@@ -50,7 +54,7 @@ export interface CalendarProvider {
   listEvents(accessToken: string, from: Date, to: Date, timeZone: string): Promise<CalendarEvent[]>;
   /** null when the event no longer exists. */
   getEvent(accessToken: string, id: string, timeZone: string): Promise<CalendarEvent | null>;
-  createEvent(accessToken: string, event: NewEvent): Promise<{ id: string; joinUrl: string | null }>;
+  createEvent(accessToken: string, event: NewEvent): Promise<CreatedEvent>;
   moveEvent(accessToken: string, id: string, start: Date, end: Date, timeZone: string): Promise<void>;
   cancelEvent(accessToken: string, id: string, message: string): Promise<void>;
   sendMail(accessToken: string, to: string, subject: string, html: string): Promise<void>;

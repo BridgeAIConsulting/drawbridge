@@ -13,6 +13,7 @@ interface GoogleTime {
 }
 interface GoogleEvent {
   id: string;
+  iCalUID?: string;
   status: string;
   start?: GoogleTime;
   end?: GoogleTime;
@@ -30,6 +31,7 @@ function parseEvent(e: GoogleEvent, timeZone: string): CalendarEvent {
   const tentative = e.status === "tentative" || reply === "tentative" || reply === "needsAction";
   return {
     id: e.id,
+    uid: e.iCalUID ?? null,
     start: parseTime(e.start, timeZone),
     end: parseTime(e.end, timeZone),
     show: free ? "free" : tentative ? "tentative" : "busy",
@@ -128,7 +130,7 @@ export const google: CalendarProvider = {
           : {}),
       }),
     });
-    return { id: created.id, joinUrl: created.hangoutLink ?? null };
+    return { id: created.id, uid: created.iCalUID ?? null, joinUrl: created.hangoutLink ?? null };
   },
 
   async moveEvent(token, id, start, end, timeZone) {

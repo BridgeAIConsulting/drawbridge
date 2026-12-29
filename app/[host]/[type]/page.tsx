@@ -2,26 +2,29 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookingFrame } from "@/components/BookingFrame";
-import { findOffering, isBookable, locationsFor } from "@/lib/bookings";
+import { findOffering, hostPath, isBookable, locationsFor } from "@/lib/bookings";
 import { getCompany } from "@/lib/company";
 import { PROVIDERS } from "@/lib/providers";
 import { BookingForm } from "./BookingForm";
+import { joinNames } from "@/lib/invite";
 
 type Props = { params: Promise<{ host: string; type: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { host, type } = await params;
   const found = await findOffering(host, type);
-  return found ? { title: `${found.type.name} with ${found.host.name}` } : {};
+  return found ? { title: `${found.type.name} with ${joinNames(found.hosts)}` } : {};
 }
 
 export default async function BookPage({ params }: Props) {
   const slugs = await params;
   const found = await findOffering(slugs.host, slugs.type);
   if (!found) notFound();
-  const { host, type } = found;
+  const { hosts, type } = found;
+  const host = hosts[0];
+  const names = joinNames(hosts);
   const [company, locations] = await Promise.all([getCompany(), locationsFor(host, type)]);
-  const ready = isBookable(host) && locations.length > 0;
+  const ready = hosts.every(isBookable) && locations.length > 0;
   const labels = {
     online: host.provider ? PROVIDERS[host.provider].videoLabel : "Video call",
     link: "Video call",
@@ -33,7 +36,7 @@ export default async function BookPage({ params }: Props) {
       company={company}
       side={
         <>
-          <Link href={`/${host.slug}`} className="underline underline-offset-4">{host.name}</Link>
+          <Link href={hostPath(hosts)} className="underline underline-offset-4">{names}</Link>
           <h1 className="mt-2 text-4xl leading-tight font-bold">{type.name}</h1>
           <p className="mt-3 text-lg">{type.duration} minutes</p>
           {type.description && <p className="mt-5 whitespace-pre-line">{type.description}</p>}
@@ -42,15 +45,15 @@ export default async function BookPage({ params }: Props) {
     >
       {ready ? (
         <BookingForm
-          host={host.slug}
-          hostName={host.name}
+          host={hostPath(hosts).slice(1)}
+          hostName={names}
           type={type.slug}
           duration={type.duration}
           requirePhone={type.requirePhone}
           locations={locations.map((id) => ({ id, label: labels[id] }))}
         />
       ) : (
-        <p>{host.name} isn&rsquo;t taking bookings right now. Please contact them directly.</p>
+        <p>{names} {hosts.length > 1 ? "can’t be booked together" : "isn’t taking bookings"} right now. Please contact them directly.</p>
       )}
     </BookingFrame>
   );

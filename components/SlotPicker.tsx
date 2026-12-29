@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { withBase } from "@/lib/base";
 
 const dayKey = (iso: string, tz: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
@@ -48,7 +49,7 @@ export function SlotPicker({ query, tz, onTz, selected, onSelect, refresh = 0 }:
     setSlots(null);
     setError(null);
     try {
-      const res = await fetch(`/api/availability?${query}`);
+      const res = await fetch(withBase(`/api/availability?${query}`));
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setSlots(data.slots);

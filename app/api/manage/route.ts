@@ -3,7 +3,7 @@ import { z } from "zod";
 import { cancelBooking, loadBooking, rescheduleBooking } from "@/lib/bookings";
 import { readManageToken } from "@/lib/crypto";
 import { publicMessage, UserError } from "@/lib/errors";
-import { allow, clientIp } from "@/lib/ratelimit";
+import { allow, clientIp, perVisitor } from "@/lib/ratelimit";
 import { atLeast, currentUser } from "@/lib/session";
 import { optional, parse } from "@/lib/validate";
 
@@ -15,14 +15,14 @@ const body = z.discriminatedUnion("action", [
 /** Guests change their own meeting here, using the private link in their invitation. */
 export async function POST(request: NextRequest) {
   try {
-    if (!(await allow(`manage:${clientIp(request.headers)}`, 30, 3600))) throw new UserError("Too many changes. Please try again later.", 429);
+    if (!(await allow(`manage:${clientIp(request.headers)}`, perVisitor(30), 3600))) throw new UserError("Too many changes. Please try again later.", 429);
     const input = parse(body, await request.json().catch(() => null));
     const id = readManageToken(input.token);
     const loaded = id ? await loadBooking(id) : null;
     if (!loaded) throw new UserError("We couldn't find that meeting.", 404);
     // Staff use the same page from their meetings list, so record who really made the change.
     const staff = await currentUser();
-    const actor = staff && (staff.id === loaded.host.id || atLeast(staff, "manager")) ? staff.name : loaded.booking.guestName;
+    const actor = staff && ([loaded.host, ...loaded.coHosts].some((h) => h.id === staff.id) || atLeast(staff, "manager")) ? staff.name : loaded.booking.guestName;
     const booking =
       input.action === "cancel"
         ? await cancelBooking(loaded.booking.id, actor, input.message ?? "")

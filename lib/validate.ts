@@ -29,7 +29,7 @@ export const phone = optional(40).refine((s) => {
 }, "Please enter a valid phone number.");
 
 export const bookingRequest = z.object({
-  host: z.string().max(60),
+  host: z.string().max(400),
   type: z.string().max(60),
   start: z.iso.datetime().transform((s) => new Date(s)),
   // Links in a name are a sign of someone using invitations to send spam.

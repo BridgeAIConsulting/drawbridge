@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 
+// APP_URL can include a path, such as https://company.com/meet-with. Next needs to know it at build time.
+const site = process.env.APP_URL ? new URL(process.env.APP_URL) : null;
+const basePath = site?.pathname.replace(/\/+$/, "") ?? "";
+
 const privatePage = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
@@ -9,6 +13,10 @@ const privatePage = [
 // Booking pages can be embedded in a company's own website; everything else can't be framed.
 const config: NextConfig = {
   poweredByHeader: false,
+  basePath,
+  env: { NEXT_PUBLIC_BASE_PATH: basePath },
+  // When the company's website forwards a path here, forms are sent from its address rather than ours.
+  experimental: { serverActions: { allowedOrigins: site ? [site.host] : [] } },
   serverExternalPackages: ["pg"],
   async headers() {
     return [

@@ -9,13 +9,14 @@ You run your own copy, so your clients' details and your team's calendar access 
 ## What it does
 
 - **Booking pages** in your company's name, logo and color, for each person on your team
+- **Group links** such as `/ann+bo`, which only offer times when everyone is free
 - **Live availability** from Outlook or Google Calendar, checked again at the moment of booking so nobody is double-booked
 - **Real calendar invitations** with a Teams or Google Meet link, the host's own video link, a phone call or an address
 - **Rescheduling and cancelling** from a private link in the invitation
 - **Changes made in the calendar count too**: move or delete a meeting in Outlook or Google and Drawbridge follows
 - **A meetings page for staff**, with history, no-shows and three roles (member, manager, admin)
 
-Not built yet: automatic reminders, repeating meetings, shared team links, and managing meetings from Claude.
+Not built yet: automatic reminders, repeating meetings, links that pick whoever is free, and managing meetings from Claude.
 
 ## Set it up
 
@@ -51,7 +52,28 @@ Each person gives access to their own calendar only. Personal Gmail and Outlook.
 
 ### 3. Sign in and invite your team
 
-The person who does the setup becomes the admin. Add your colleagues under **People** and send them the sign-in link.
+The person who does the setup becomes the admin. Add your colleagues under **People** and send them the sign-in link. Then open your own booking page and book a test meeting.
+
+### 4. Use your own web address
+
+See [Use your own domain](docs/domain.md) for `meet.example.com` or `example.com/meet-with`. Do this before you share links, because changing the address breaks the old ones.
+
+## Links
+
+| Link | What it does |
+|---|---|
+| `/tim` | Tim's booking page |
+| `/tim/30-minutes` | One of Tim's meeting types |
+| `/tim+ann` | Tim and Ann together, up to 6 people |
+
+Links come from the first part of each person's email address, so `tim@example.com` gets `/tim` and `tim.d@example.com` gets `/tim.d`. People can change theirs under **My booking page**, which also makes group links.
+
+For a group link:
+
+- The first person sends the invitation, and it comes with their video link and address.
+- Everyone needs to be signed in to Drawbridge and to offer the same meeting type.
+- Times have to fit everyone's calendar and working hours.
+- Rescheduling checks everyone again.
 
 ## Settings
 
@@ -59,9 +81,9 @@ The person who does the setup becomes the admin. Add your colleagues under **Peo
 |---|---|---|
 | `DATABASE_URL` | Yes | Postgres connection string |
 | `APP_SECRET` | Yes | At least 32 random characters (`openssl rand -base64 32`). Encrypts calendar access and unlocks `/setup`. If you change it, everyone has to reconnect, the Microsoft and Google secrets have to be entered again, and links in old invitations stop working. |
-| `APP_URL` | Except on Vercel | Your site's public address, such as `https://meet.example.com`. On Vercel, set it when you add your own domain. |
+| `APP_URL` | Except on Vercel | Your site's public address, such as `https://meet.example.com`. It can include a path, such as `https://example.com/meet-with`. On Vercel, set it when you add your own domain. Build again after changing it. |
 
-If you change the address, update the redirect address in Microsoft Entra or Google Cloud too.
+If you change the address, [update the redirect address](docs/domain.md#update-microsoft-and-google) in Microsoft Entra or Google Cloud too.
 
 **Locked out?** This usually means the client secret expired. Go to `/setup`, enter `APP_SECRET` and save a new one.
 

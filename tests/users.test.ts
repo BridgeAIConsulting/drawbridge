@@ -51,10 +51,15 @@ describe("sign-in", () => {
 });
 
 describe("links and input", () => {
-  it("keeps booking links unique and off the app's own pages", async () => {
-    expect((await inviteUser("a@example.com", "José Núñez", "member")).slug).toBe("jose-nunez");
-    expect((await inviteUser("b@example.com", "Jose Nunez", "member")).slug).toBe("jose-nunez-2");
-    expect((await inviteUser("c@example.com", "Admin", "member")).slug).toBe("admin-2");
+  it("takes booking links from email addresses, so two Tims don't clash", async () => {
+    const slug = async (email: string) => (await inviteUser(email, "Tim", "member")).slug;
+    expect(await slug("tim@example.com")).toBe("tim");
+    expect(await slug("tim.d@example.com")).toBe("tim.d");
+    expect(await slug("tim@other.example")).toBe("tim-2");
+    expect(await slug("tim+work@example.com")).toBe("tim-work");
+    expect(await slug("admin@example.com")).toBe("admin-2");
+    expect(() => assertSlug("tim.d")).not.toThrow();
+    expect(() => assertSlug("a+b")).toThrow();
     expect(() => assertSlug("api")).toThrow("reserved");
     expect(() => assertSlug("a/b")).toThrow();
   });

@@ -6,7 +6,7 @@ import { ProviderError, type CalendarEvent, type CalendarProvider } from "./type
 const GRAPH = "https://graph.microsoft.com/v1.0";
 const BASE_SCOPES = ["offline_access", "User.Read", "Calendars.ReadWrite"];
 const scopeString = (mail: boolean) => [...BASE_SCOPES, ...(mail ? ["Mail.Send"] : [])].join(" ");
-const FIELDS = "id,start,end,isAllDay,isCancelled,showAs,responseStatus,onlineMeeting";
+const FIELDS = "id,iCalUId,start,end,isAllDay,isCancelled,showAs,responseStatus,onlineMeeting";
 // Immutable ids stay the same when the meeting is moved or edited in Outlook.
 const PREFER = { Prefer: 'IdType="ImmutableId", outlook.timezone="UTC"' };
 
@@ -16,6 +16,7 @@ interface GraphTime {
 }
 interface GraphEvent {
   id: string;
+  iCalUId?: string;
   start: GraphTime;
   end: GraphTime;
   isAllDay: boolean;
@@ -35,6 +36,7 @@ function parseEvent(e: GraphEvent, timeZone: string): CalendarEvent {
   const free = ["free", "workingElsewhere"].includes(e.showAs) || e.responseStatus?.response === "declined";
   return {
     id: e.id,
+    uid: e.iCalUId ?? null,
     start: parseTime(e.start, e.isAllDay, timeZone),
     end: parseTime(e.end, e.isAllDay, timeZone),
     show: free ? "free" : e.showAs === "tentative" ? "tentative" : "busy",
@@ -140,7 +142,7 @@ export const microsoft: CalendarProvider = {
         ...(event.createVideoLink ? { isOnlineMeeting: true, onlineMeetingProvider: "teamsForBusiness" } : {}),
       }),
     });
-    return { id: created.id, joinUrl: created.onlineMeeting?.joinUrl ?? null };
+    return { id: created.id, uid: created.iCalUId ?? null, joinUrl: created.onlineMeeting?.joinUrl ?? null };
   },
 
   // Only the times are sent: rewriting the body would remove the Teams join details.

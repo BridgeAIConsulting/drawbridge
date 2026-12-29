@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
-import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gte, inArray, lt, or } from "drizzle-orm";
 import { formatInTimeZone } from "date-fns-tz";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
-import { syncHost } from "@/lib/bookings";
+import { isCoHost, syncHost } from "@/lib/bookings";
 import { manageToken } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { bookingLog, bookings, users } from "@/lib/db/schema";
 import { PROVIDERS } from "@/lib/providers";
 import { atLeast, requirePage } from "@/lib/session";
 import { cancelMeeting, setOutcome } from "./actions";
+import { withBase } from "@/lib/base";
+import { joinNames } from "@/lib/invite";
 
 export const metadata: Metadata = { title: "Meetings" };
 const PAGE = 50;
@@ -26,7 +28,10 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
   const picked = everyone ? team.find((t) => t.id === query.host) : user;
 
   // Pick up anything people changed directly in Outlook or Google. One unreachable calendar shouldn't hide the rest.
-  const stale = (await Promise.allSettled((picked ? [picked] : team).map((h) => syncHost(h)))).some((r) => r.status === "rejected");
+  const toCheck = picked
+    ? [picked, ...(await db().selectDistinctOn([users.id], getTableColumns(users)).from(users).innerJoin(bookings, eq(bookings.hostId, users.id)).where(and(isCoHost(picked.id), gte(bookings.endsAt, new Date()))))]
+    : team;
+  const stale = (await Promise.allSettled(toCheck.map((h) => syncHost(h)))).some((r) => r.status === "rejected");
 
   const now = new Date();
   const rows = await db()
@@ -36,12 +41,16 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
     .where(and(
       inArray(bookings.status, ["confirmed", "cancelled"]),
       past ? lt(bookings.endsAt, now) : gte(bookings.endsAt, now),
-      ...(picked ? [eq(bookings.hostId, picked.id)] : []),
+      ...(picked ? [or(eq(bookings.hostId, picked.id), isCoHost(picked.id))] : []),
     ))
     .orderBy(past ? desc(bookings.startsAt) : asc(bookings.startsAt))
     .limit(PAGE + 1)
     .offset((page - 1) * PAGE);
   const shown = rows.slice(0, PAGE);
+  const coHostIds = [...new Set(shown.flatMap((r) => r.booking.coHostIds))];
+  const names = new Map(
+    coHostIds.length ? (await db().select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, coHostIds))).map((u) => [u.id, u]) : [],
+  );
   const history = shown.length
     ? await db().select().from(bookingLog).where(inArray(bookingLog.bookingId, shown.map((r) => r.booking.id))).orderBy(bookingLog.at)
     : [];
@@ -59,7 +68,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
         <h1 className="text-4xl font-bold">{past ? "Past meetings" : "Upcoming meetings"}</h1>
         <div className="flex flex-wrap items-center gap-3">
           {everyone && (
-            <form className="flex gap-2" action="/admin">
+            <form className="flex gap-2" action={withBase("/admin")}>
               {past && <input type="hidden" name="view" value="past" />}
               <select className="field" name="host" defaultValue={picked?.id ?? ""} aria-label="Whose meetings">
                 <option value="">Everyone</option>
@@ -92,7 +101,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
                       <span className="font-semibold tabular-nums">{formatInTimeZone(b.startsAt, user.timeZone, "h:mm a")}</span>
                       <span>
                         <span className={`font-semibold ${cancelled ? "line-through" : ""}`}>{b.guestName}</span>
-                        <span className="block text-soft">{b.typeName}{everyone ? ` with ${host.name}` : ""}</span>
+                        <span className="block text-soft">{b.typeName}{everyone || b.coHostIds.length ? ` with ${joinNames([host, ...b.coHostIds.map((id) => names.get(id)!)])}` : ""}</span>
                       </span>
                       <span className="text-soft">{cancelled ? "Cancelled" : b.outcome === "no_show" ? "No-show" : b.outcome === "completed" ? "Completed" : "Details"}</span>
                     </summary>
@@ -110,7 +119,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
                       </dl>
                       {!cancelled && b.startsAt > now && (
                         <div className="mt-5 flex flex-wrap items-end gap-3 border-t border-line pt-5">
-                          <a className="btn-plain" href={`/m/${manageToken(b.id)}`}>Reschedule</a>
+                          <a className="btn-plain" href={withBase(`/m/${manageToken(b.id)}`)}>Reschedule</a>
                           <ActionForm action={cancelMeeting.bind(null, b.id)} submit="Cancel meeting" plain className="flex flex-1 flex-wrap items-end gap-3" confirm={`Cancel the meeting with ${b.guestName}? They'll be emailed.`}>
                             <label className="min-w-48 flex-1 text-sm">Message to the guest (optional)<input className="field mt-1" name="message" maxLength={500} /></label>
                           </ActionForm>

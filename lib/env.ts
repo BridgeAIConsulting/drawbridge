@@ -1,3 +1,5 @@
+import { basePath } from "./base";
+
 export function appSecret(): string {
   const secret = process.env.APP_SECRET;
   if (!secret || secret.length < 32) {
@@ -17,7 +19,13 @@ export function databaseUrl(): string {
  * request's Host header, because sign-in redirects and emailed links use it.
  */
 export function appUrl(): string {
-  if (process.env.APP_URL) return process.env.APP_URL.replace(/\/+$/, "");
+  if (process.env.APP_URL) {
+    const url = process.env.APP_URL.replace(/\/+$/, "");
+    if (new URL(url).pathname.replace(/\/+$/, "") !== basePath) {
+      throw new Error(`APP_URL is ${url}, but this copy was built for the path "${basePath || "/"}". Build it again with the new APP_URL.`);
+    }
+    return url;
+  }
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
   if (process.env.NODE_ENV !== "production") return "http://localhost:3000";
   throw new Error("APP_URL must be set to the public address of this site");

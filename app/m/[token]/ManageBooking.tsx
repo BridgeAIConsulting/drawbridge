@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { formatDay, formatTime, SlotPicker, useTimeZone } from "@/components/SlotPicker";
+import { withBase } from "@/lib/base";
 
 export function ManageBooking(props: {
   token: string;
@@ -29,7 +30,7 @@ export function ManageBooking(props: {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/manage", {
+      const res = await fetch(withBase("/api/manage"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token: props.token, ...change }),
@@ -51,7 +52,7 @@ export function ManageBooking(props: {
   }
 
   if (!tz) return null;
-  const again = props.bookAgain && <p className="mt-6"><a className="btn" href={props.bookAgain}>Book another time</a></p>;
+  const again = props.bookAgain && <p className="mt-6"><a className="btn" href={withBase(props.bookAgain)}>Book another time</a></p>;
   if (cancelled) {
     return (
       <div role="status">

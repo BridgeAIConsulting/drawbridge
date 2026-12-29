@@ -13,6 +13,9 @@ export function inviteTitle(template: string, values: { meeting: string; guest: 
   return template.replace(/\{(meeting|guest|host|company)\}/g, (_, key: keyof typeof values) => values[key]).slice(0, 200);
 }
 
+/** "Ann", "Ann and Bo" or "Ann, Bo, and Cy". */
+export const joinNames = (people: { name: string }[]) => new Intl.ListFormat("en-US").format(people.map((p) => p.name));
+
 /** Where the meeting happens, as shown in the calendar event's location. */
 export function locationText(location: Booking["location"], host: User, company: Company, phone: string | null): string | null {
   if (location === "link") return host.personalLink;
@@ -21,8 +24,8 @@ export function locationText(location: Booking["location"], host: User, company:
   return null;
 }
 
-export function inviteHtml(booking: Booking, type: EventType, host: User, company: Company): string {
-  const parts = [`<p>${escapeHtml(type.name)} with ${escapeHtml(host.name)}, ${escapeHtml(company.name)}</p>`];
+export function inviteHtml(booking: Booking, type: EventType, host: User, hostNames: string, company: Company): string {
+  const parts = [`<p>${escapeHtml(type.name)} with ${escapeHtml(hostNames)}, ${escapeHtml(company.name)}</p>`];
   if (type.description) parts.push(`<p>${lines(type.description)}</p>`);
   if (booking.location === "link" && host.personalLink) {
     const link = escapeHtml(host.personalLink);
