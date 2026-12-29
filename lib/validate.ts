@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { UserError } from "./errors";
+import { cleanSource } from "./source";
 
 export const isTimeZone = (tz: string) => {
   try {
@@ -37,6 +38,8 @@ export const bookingRequest = z.object({
   email,
   phone,
   notes: optional(2000),
+  answers: z.record(z.string().max(40), z.string().max(3000, "That's too long.")).default({}),
+  source: z.unknown().optional().transform(cleanSource),
   extraGuests: z.array(email).max(5, "You can add up to 5 other guests.").default([]),
   timeZone,
   location: z.enum(["online", "link", "phone", "in_person"]),

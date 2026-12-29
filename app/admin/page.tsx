@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { and, asc, desc, eq, getTableColumns, gte, inArray, lt, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, getTableColumns, gte, inArray, lt, or } from "drizzle-orm";
 import { formatInTimeZone } from "date-fns-tz";
 import Link from "next/link";
+import { Fragment } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { isCoHost, syncHost } from "@/lib/bookings";
 import { manageToken } from "@/lib/crypto";
@@ -15,6 +16,7 @@ import { joinNames } from "@/lib/invite";
 
 export const metadata: Metadata = { title: "Meetings" };
 const PAGE = 50;
+const SOURCE_DAYS = 90;
 
 const ACTIONS: Record<string, string> = { no_show: "marked as a no-show", completed: "marked as completed" };
 
@@ -34,6 +36,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
   const stale = (await Promise.allSettled(toCheck.map((h) => syncHost(h)))).some((r) => r.status === "rejected");
 
   const now = new Date();
+  const theirs = picked ? [or(eq(bookings.hostId, picked.id), isCoHost(picked.id))] : [];
   const rows = await db()
     .select({ booking: bookings, host: users })
     .from(bookings)
@@ -41,11 +44,17 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
     .where(and(
       inArray(bookings.status, ["confirmed", "cancelled"]),
       past ? lt(bookings.endsAt, now) : gte(bookings.endsAt, now),
-      ...(picked ? [or(eq(bookings.hostId, picked.id), isCoHost(picked.id))] : []),
+      ...theirs,
     ))
     .orderBy(past ? desc(bookings.startsAt) : asc(bookings.startsAt))
     .limit(PAGE + 1)
     .offset((page - 1) * PAGE);
+  const sources = await db()
+    .select({ source: bookings.source, total: count() })
+    .from(bookings)
+    .where(and(eq(bookings.status, "confirmed"), gte(bookings.createdAt, new Date(now.getTime() - SOURCE_DAYS * 86_400_000)), ...theirs))
+    .groupBy(bookings.source)
+    .orderBy(desc(count()), asc(bookings.source));
   const shown = rows.slice(0, PAGE);
   const coHostIds = [...new Set(shown.flatMap((r) => r.booking.coHostIds))];
   const names = new Map(
@@ -106,12 +115,14 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
                       <span className="text-soft">{cancelled ? "Cancelled" : b.outcome === "no_show" ? "No-show" : b.outcome === "completed" ? "Completed" : "Details"}</span>
                     </summary>
                     <div className="mt-4 rounded-md bg-wash p-5">
-                      <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[6rem_minmax(0,1fr)] [&_dt]:text-soft">
+                      <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[minmax(6rem,12rem)_minmax(0,1fr)] [&_dt]:text-soft">
                         <dt>Email</dt><dd className="break-words"><a className="underline" href={`mailto:${b.guestEmail}`}>{b.guestEmail}</a></dd>
                         {b.guestPhone && <><dt>Phone</dt><dd><a className="underline" href={`tel:${b.guestPhone.replace(/[^\d+]/g, "")}`}>{b.guestPhone}</a></dd></>}
                         <dt>Where</dt><dd className="break-words">{b.joinUrl ? <a className="underline" href={b.joinUrl} rel="noopener noreferrer">{video}</a> : (b.locationText ?? video)}</dd>
                         {b.extraGuests.length > 0 && <><dt>Also invited</dt><dd className="break-words">{b.extraGuests.join(", ")}</dd></>}
+                        {b.answers.map((a) => <Fragment key={a.question}><dt className="break-words">{a.question}</dt><dd className="break-words whitespace-pre-line">{a.answer}</dd></Fragment>)}
                         {b.notes && <><dt>Notes</dt><dd className="break-words whitespace-pre-line">{b.notes}</dd></>}
+                        {b.source && <><dt>Source</dt><dd>{b.source}</dd></>}
                         <dt>History</dt>
                         <dd>{history.filter((h) => h.bookingId === b.id).map((h) => (
                           <span key={h.id} className="block">{h.actor === "Calendar" ? `Host ${h.action} it in their calendar` : `${h.actor} ${ACTIONS[h.action] ?? h.action}`}, {formatInTimeZone(h.at, user.timeZone, "MMM d, h:mm a")}{h.action === "cancelled" && h.detail ? `: ${h.detail}` : ""}</span>
@@ -140,6 +151,20 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
           </ul>
         </section>
       ))}
+      {sources.some((s) => s.source) && (
+        <section className="grid gap-x-10 gap-y-3 border-t border-line py-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
+          <div>
+            <h2 className="font-bold">Where bookings came from</h2>
+            <p className="text-sm text-soft">Booked in the last {SOURCE_DAYS} days, not counting cancelled meetings.</p>
+          </div>
+          <table className="w-full max-w-sm self-start">
+            <thead className="sr-only"><tr><th>Source</th><th>Bookings</th></tr></thead>
+            <tbody className="divide-y divide-line">
+              {sources.map((s) => <tr key={s.source ?? ""}><td className="py-2 break-all">{s.source ?? <span className="text-soft">No source</span>}</td><td className="py-2 text-right tabular-nums">{s.total}</td></tr>)}
+            </tbody>
+          </table>
+        </section>
+      )}
       {(page > 1 || rows.length > PAGE) && (
         <div className="flex gap-3 border-t border-line pt-6">
           {page > 1 && <Link className="btn-plain" href={link({ page: String(page - 1) })}>Previous</Link>}

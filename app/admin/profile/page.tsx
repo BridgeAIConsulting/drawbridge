@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { and, eq, ne } from "drizzle-orm";
 import { ActionForm } from "@/components/ActionForm";
-import { CopyButton } from "@/components/CopyButton";
 import { Check, Field, Section } from "@/components/ui";
 import { typesFor } from "@/lib/bookings";
 import { appUrl } from "@/lib/env";
@@ -10,7 +9,7 @@ import { saveProfile, signOutEverywhere, turnOffMail } from "../actions";
 import { withBase } from "@/lib/base";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
-import { GroupLink } from "./GroupLink";
+import { ShareLinks } from "./ShareLinks";
 
 export const metadata: Metadata = { title: "My booking page" };
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -22,26 +21,16 @@ export default async function ProfilePage() {
     db().select().from(users).where(and(eq(users.status, "active"), ne(users.id, user.id))).orderBy(users.name),
   ]);
   const url = `${appUrl()}/${user.slug}`;
-  const links = [{ name: "All meeting types", url }, ...types.map((t) => ({ name: t.name, url: `${url}/${t.slug}` }))];
   const zones = [...new Set([user.timeZone, "UTC", ...Intl.supportedValuesOf("timeZone")])].sort();
   return (
     <>
       <h1 className="pt-6 pb-8 text-4xl font-bold">My booking page</h1>
-      <Section title="Links to share">
-        <ul className="divide-y divide-line">
-          {links.map((l) => (
-            <li key={l.url} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0">
-              <span className="min-w-0"><b>{l.name}</b><a className="block break-all text-soft underline" href={l.url} target="_blank">{l.url}</a></span>
-              <CopyButton text={l.url} label="Copy link" />
-            </li>
-          ))}
-        </ul>
-      </Section>
-      {team.length > 0 && (
-        <Section title="Meet together" intro="Make a link that only offers times when all of you are free. The invitation comes from you.">
-          <GroupLink base={appUrl()} me={user.slug} team={team.map(({ slug, name }) => ({ slug, name }))} />
-        </Section>
-      )}
+      <ShareLinks
+        base={appUrl()}
+        me={user.slug}
+        types={types.map(({ slug, name }) => ({ slug, name }))}
+        team={team.map(({ slug, name }) => ({ slug, name }))}
+      />
       <Section title="Details and hours" intro="People can book you during these hours, except when your calendar says you're busy.">
         <ActionForm action={saveProfile} submit="Save" className="grid gap-5">
           <Field label="Name"><input className="field" name="name" required maxLength={100} defaultValue={user.name} /></Field>

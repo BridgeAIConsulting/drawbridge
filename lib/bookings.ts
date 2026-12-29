@@ -5,6 +5,7 @@ import { db } from "./db";
 import { bookingLog, bookings, eventTypes, users, type Booking, type EventType, type Location, type User } from "./db/schema";
 import { UserError } from "./errors";
 import { escapeHtml, formatWhen, inviteHtml, inviteTitle, joinNames, locationText } from "./invite";
+import { readAnswers } from "./questions";
 import type { CalendarEvent, CreatedEvent } from "./providers";
 import { bookingWindow, computeSlots, overlaps, withBuffers, type Interval, type SlotRules } from "./slots";
 
@@ -168,9 +169,11 @@ async function notifyHost(host: User, booking: Booking, headline: string) {
     ["When", formatWhen(booking.startsAt, host.timeZone)],
     ["Guest", `${booking.guestName} (${booking.guestEmail})`],
     ["Phone", booking.guestPhone],
+    ...booking.answers.map((a) => [a.question, a.answer]),
     ["Notes", booking.notes],
+    ["Source", booking.source],
   ].filter((r): r is [string, string] => Boolean(r[1]));
-  const html = `<p>${escapeHtml(headline)}</p><p>${rows.map(([k, v]) => `<b>${k}:</b> ${escapeHtml(v)}`).join("<br>")}</p>`;
+  const html = `<p>${escapeHtml(headline)}</p><p>${rows.map(([k, v]) => `<b>${escapeHtml(k)}:</b> ${escapeHtml(v)}`).join("<br>")}</p>`;
   try {
     await withCalendar(host, (p, token) => p.sendMail(token, host.email, `${headline}: ${booking.guestName}`.replace(/\s+/g, " "), html));
   } catch (e) {
@@ -184,6 +187,9 @@ export interface BookingRequest {
   email: string;
   phone: string | null;
   notes: string | null;
+  /** Question id -> answer. */
+  answers: Record<string, string>;
+  source: string | null;
   extraGuests: string[];
   timeZone: string;
   location: Location;
@@ -195,6 +201,7 @@ export async function createBooking(host: User, type: EventType, request: Bookin
   if (away) throw new UserError(`${away.name} isn't taking bookings right now.`, 503);
   if (!(await locationsFor(host, type)).includes(request.location)) throw new UserError("Please choose how you'd like to meet.");
   if ((type.requirePhone || request.location === "phone") && !request.phone) throw new UserError("Please add a phone number.");
+  const answers = readAnswers(type.questions, request.answers);
   const [{ upcoming }] = await db()
     .select({ upcoming: sql<number>`count(*)::int` })
     .from(bookings)
@@ -219,6 +226,8 @@ export async function createBooking(host: User, type: EventType, request: Bookin
         guestTimeZone: request.timeZone,
         extraGuests: request.extraGuests,
         notes: request.notes,
+        answers,
+        source: request.source,
         location: request.location,
         locationText: locationText(request.location, host, company, request.phone),
         joinUrl: request.location === "link" ? host.personalLink : null,

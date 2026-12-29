@@ -1,22 +1,42 @@
 # Drawbridge
 
-Open-source scheduling for Microsoft 365 and Google Workspace. Give people a link, and they book a time that's really free on your calendar.
+**Your own booking page, on your own website, connected to your team's real calendars.**
 
-You run your own copy, so your clients' details and your team's calendar access stay with you.
+Drawbridge is an open-source alternative to paid scheduling tools, for companies on Microsoft 365 or Google Workspace. Send someone `yourcompany.com/meet-with/tim`, they pick a time that's really free, and the invitation lands in both calendars.
+
+![A booking page with a calendar and available times](docs/images/booking-page.png)
 
 > **Early version.** It has been tested against simulated Microsoft and Google services, but not yet used by a real team. Try it with a test account first.
 
-## What it does
+## Why we built it
 
-- **Booking pages** in your company's name, logo and color, for each person on your team
-- **Group links** such as `/ann+bo`, which only offer times when everyone is free
-- **Live availability** from Outlook or Google Calendar, checked again at the moment of booking so nobody is double-booked
-- **Real calendar invitations** with a Teams or Google Meet link, the host's own video link, a phone call or an address
-- **Rescheduling and cancelling** from a private link in the invitation
-- **Changes made in the calendar count too**: move or delete a meeting in Outlook or Google and Drawbridge follows
-- **A meetings page for staff**, with history, no-shows and three roles (member, manager, admin)
+Booking a meeting is simple: find a time that works and send an invitation. Yet the usual choice is between emailing back and forth and paying a monthly fee per person for a service that holds your clients' details and has access to your team's calendars.
 
-Not built yet: automatic reminders, repeating meetings, links that pick whoever is free, and managing meetings from Claude.
+At [Bridge AI Consulting](https://github.com/BridgeAIConsulting) we built a scheduler for our own team instead. Other companies need the same thing, and nobody should have to start from scratch, so we made Drawbridge: a version any company can set up, brand and change for free.
+
+## Why use it
+
+- **Your clients' details stay with you.** You run it, in your own hosting account with your own database. Bookings don't pass through us.
+- **It looks like your company.** Your name, logo, color and web address, with no "powered by" badge.
+- **No fee per person.** Add the whole team. You only pay for hosting.
+- **Book several people at once.** `/tim+ann` only offers times when both are free, even if one uses Outlook and the other Google.
+- **Ask what you need to know.** Add your own questions to each type of meeting, and see the answers before the call.
+- **See what brings people in.** Tag a link for LinkedIn or your email signature, and Drawbridge counts the bookings from each.
+- **No double bookings.** Drawbridge checks the calendar again at the moment someone books.
+- **Your calendar stays in charge.** Move or delete a meeting in Outlook or Google and Drawbridge follows, so there's no second system to keep up to date.
+- **It's yours to change.** The code is MIT licensed, so you can adapt it to how your company works.
+
+**It's a good fit if** your company uses Microsoft 365 or Google Workspace, and someone can spend a little time on setup. **It isn't yet if** you use a personal Gmail or Outlook.com account, or need reminders, repeating meetings or payments.
+
+## What you get
+
+**For the people booking:** times in their own time zone, a choice of Teams or Google Meet, the host's own video link, phone or in person, and a private link to reschedule or cancel. They don't need an account.
+
+**For your team:** a personal booking page, their own hours and meeting types, and a list of meetings with notes, history and no-shows. Managers can see everyone's meetings, and admins control the settings.
+
+![The staff page listing upcoming meetings](docs/images/meetings.png)
+
+**Not built yet:** automatic reminders, repeating meetings, links that pick whoever is free, and managing meetings from Claude.
 
 ## Set it up
 
@@ -65,8 +85,11 @@ See [Use your own domain](docs/domain.md) for `meet.example.com` or `example.com
 | `/tim` | Tim's booking page |
 | `/tim/30-minutes` | One of Tim's meeting types |
 | `/tim+ann` | Tim and Ann together, up to 6 people |
+| `/tim?source=linkedin` | Any link with a source added, which is saved with the booking |
 
 Links come from the first part of each person's email address, so `tim@example.com` gets `/tim` and `tim.d@example.com` gets `/tim.d`. People can change theirs under **My booking page**, which also makes group links.
+
+The source is only shown to staff. It counts people who book, not everyone who clicks. No cookies are used, so someone who comes back later through a plain link has no source.
 
 For a group link:
 
@@ -89,7 +112,7 @@ If you change the address, [update the redirect address](docs/domain.md#update-m
 
 ## Good to know
 
-- Everyone on an invitation can see its reschedule and cancel link, including anyone it's forwarded to.
+- Everyone on an invitation can see the guest's answers and the reschedule and cancel link, including anyone it's forwarded to. Don't ask for anything sensitive.
 - Removing someone deletes their calendar access from Drawbridge. Meetings already in their calendar stay there.
 - Booking details are kept until you delete them from the database.
 

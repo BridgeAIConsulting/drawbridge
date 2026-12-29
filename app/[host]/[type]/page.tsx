@@ -7,8 +7,9 @@ import { getCompany } from "@/lib/company";
 import { PROVIDERS } from "@/lib/providers";
 import { BookingForm } from "./BookingForm";
 import { joinNames } from "@/lib/invite";
+import { cleanSource, withSource } from "@/lib/source";
 
-type Props = { params: Promise<{ host: string; type: string }> };
+type Props = { params: Promise<{ host: string; type: string }>; searchParams: Promise<{ source?: string | string[] }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { host, type } = await params;
@@ -16,12 +17,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return found ? { title: `${found.type.name} with ${joinNames(found.hosts)}` } : {};
 }
 
-export default async function BookPage({ params }: Props) {
+export default async function BookPage({ params, searchParams }: Props) {
   const slugs = await params;
   const found = await findOffering(slugs.host, slugs.type);
   if (!found) notFound();
   const { hosts, type } = found;
   const host = hosts[0];
+  const source = cleanSource((await searchParams).source);
   const names = joinNames(hosts);
   const [company, locations] = await Promise.all([getCompany(), locationsFor(host, type)]);
   const ready = hosts.every(isBookable) && locations.length > 0;
@@ -36,7 +38,7 @@ export default async function BookPage({ params }: Props) {
       company={company}
       side={
         <>
-          <Link href={hostPath(hosts)} className="underline underline-offset-4">{names}</Link>
+          <Link href={withSource(hostPath(hosts), source)} className="underline underline-offset-4">{names}</Link>
           <h1 className="mt-2 text-4xl leading-tight font-bold">{type.name}</h1>
           <p className="mt-3 text-lg">{type.duration} minutes</p>
           {type.description && <p className="mt-5 whitespace-pre-line">{type.description}</p>}
@@ -49,6 +51,8 @@ export default async function BookPage({ params }: Props) {
           hostName={names}
           type={type.slug}
           duration={type.duration}
+          questions={type.questions}
+          source={source}
           requirePhone={type.requirePhone}
           locations={locations.map((id) => ({ id, label: labels[id] }))}
         />
