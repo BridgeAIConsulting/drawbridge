@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { ActionForm } from "@/components/ActionForm";
 import { ProviderSettings } from "@/components/ProviderSettings";
 import { Check, Field, Section } from "@/components/ui";
-import { getCompany, getProviders } from "@/lib/company";
+import { currentProviders } from "@/lib/calendar";
+import { getCompany } from "@/lib/company";
 import { requirePage } from "@/lib/session";
 import { saveCompany } from "../actions";
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Company" };
 
 export default async function CompanyPage() {
   await requirePage("admin");
-  const [company, providers] = await Promise.all([getCompany(), getProviders()]);
+  const [company, providers] = await Promise.all([getCompany(), currentProviders()]);
   return (
     <>
       <h1 className="pt-6 pb-8 text-4xl font-bold">Company</h1>

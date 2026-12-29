@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useContext, useState, useTransition } from "react";
+import { Done, OnSaved } from "./SaveCard";
 
 export type ActionResult = { ok: boolean; message: string };
 
@@ -15,6 +16,7 @@ export function ActionForm({ action, submit, plain, confirm, className = "", chi
 }) {
   const [result, setResult] = useState<ActionResult | null>(null);
   const [busy, start] = useTransition();
+  const onSaved = useContext(OnSaved);
   return (
     <form
       className={className}
@@ -25,7 +27,9 @@ export function ActionForm({ action, submit, plain, confirm, className = "", chi
         setResult(null);
         start(async () => {
           try {
-            setResult(await action(form));
+            const outcome = await action(form);
+            if (outcome.ok && onSaved) onSaved(outcome.message);
+            else setResult(outcome);
           } catch {
             setResult({ ok: false, message: "We couldn't reach the server. Please try again." });
           }
@@ -35,7 +39,7 @@ export function ActionForm({ action, submit, plain, confirm, className = "", chi
       {children}
       <div className="flex flex-wrap items-center gap-3">
         <button className={plain ? "btn-plain" : "btn"} disabled={busy}>{busy ? "Working…" : submit}</button>
-        {result && <p role={result.ok ? "status" : "alert"} className={result.ok ? "text-soft" : "text-bad"}>{result.message}</p>}
+        {result && (result.ok ? <p role="status"><Done>{result.message}</Done></p> : <p role="alert" className="text-bad">{result.message}</p>)}
       </div>
     </form>
   );

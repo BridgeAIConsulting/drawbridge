@@ -3,7 +3,8 @@ import { ActionForm } from "@/components/ActionForm";
 import { ProviderSettings } from "@/components/ProviderSettings";
 import { SignInButtons } from "@/components/SignInButtons";
 import { Field, Section } from "@/components/ui";
-import { getProviders, hasAdmin } from "@/lib/company";
+import { currentProviders } from "@/lib/calendar";
+import { hasAdmin } from "@/lib/company";
 import { PROVIDERS } from "@/lib/providers";
 import { setupUnlocked } from "@/lib/session";
 import { unlock } from "./actions";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Set up" };
 
 export default async function SetupPage() {
   const unlocked = await setupUnlocked();
-  const [saved, repair] = await Promise.all([getProviders(), hasAdmin()]);
+  const [saved, repair] = await Promise.all([currentProviders(), hasAdmin()]);
   return (
     <main className="mx-auto max-w-5xl px-5 py-12">
       <h1 className="text-4xl font-bold">{repair ? "Repair sign-in" : "Set up Drawbridge"}</h1>

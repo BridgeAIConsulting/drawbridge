@@ -1,5 +1,7 @@
 import { Brand } from "@/components/Brand";
-import { getCompany, getProviders } from "@/lib/company";
+import { currentProviders } from "@/lib/calendar";
+import { getCompany } from "@/lib/company";
+import { providerProblem } from "@/lib/problems";
 import { PROVIDERS } from "@/lib/providers";
 import { atLeast, requirePage } from "@/lib/session";
 import { signOut } from "./actions";
@@ -8,17 +10,19 @@ import { withBase } from "@/lib/base";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePage();
-  const [company, providers] = await Promise.all([getCompany(), getProviders()]);
+  const [company, providers] = await Promise.all([getCompany(), currentProviders()]);
   const admin = atLeast(user, "admin");
   const soon = Date.now() + 30 * 86_400_000;
-  const warnings = admin
+  const warnings: { text: string; link?: { href: string; label: string } }[] = admin
     ? providers.flatMap((p) => {
         const name = PROVIDERS[p.id].label;
-        if (p.lastError) return [`${name} is rejecting this site's client secret, so bookings are failing. Add a new one in Company.`];
-        if (p.secretExpiresOn && new Date(p.secretExpiresOn).getTime() < soon) return [`The ${name} client secret expires on ${p.secretExpiresOn}. Add a new one in Company before then.`];
+        const problem = providerProblem(p);
+        if (problem) return [problem];
+        if (p.secretExpiresOn && new Date(p.secretExpiresOn).getTime() < soon) return [{ text: `The ${name} client secret expires on ${p.secretExpiresOn}. Add a new one in Company before then.` }];
         return [];
       })
     : [];
+  const broken = !admin && providers.some((p) => p.id === user.provider && p.lastError);
   return (
     <div className="mx-auto max-w-6xl px-5">
       <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-5">
@@ -38,7 +42,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           {user.provider && <a className="font-semibold underline" href={withBase(`/api/auth/${user.provider}/start?consent=1`)}>Reconnect it</a>}
         </p>
       )}
-      {warnings.map((w) => <p key={w} role="alert" className="mb-4 rounded-md border border-bad px-4 py-3">{w}</p>)}
+      {warnings.map(({ text, link }) => (
+        <p key={text} role="alert" className="mb-4 rounded-md border border-bad px-4 py-3">
+          {text}{link && <> <a className="font-semibold underline" href={link.href} target="_blank" rel="noopener noreferrer">{link.label}</a></>}
+        </p>
+      ))}
+      {broken && <p role="alert" className="mb-4 rounded-md border border-bad px-4 py-3">Drawbridge can&rsquo;t reach your calendar, so nobody can book you. Ask an admin to sign in and follow the steps shown there.</p>}
       <main className="pb-20">{children}</main>
     </div>
   );

@@ -1,6 +1,7 @@
 import { saveProvider, removeProvider } from "@/app/setup/actions";
 import type { Provider, ProviderId } from "@/lib/db/schema";
 import { appUrl } from "@/lib/env";
+import { providerProblem } from "@/lib/problems";
 import { ActionForm } from "./ActionForm";
 import { CopyButton } from "./CopyButton";
 import { Field } from "./ui";
@@ -32,6 +33,7 @@ const STEPS: Record<ProviderId, { title: string; where: string; steps: React.Rea
 
 export function ProviderSettings({ id, saved }: { id: ProviderId; saved?: Provider }) {
   const { title, where, steps } = STEPS[id];
+  const problem = saved ? providerProblem(saved) : null;
   const redirect = `${appUrl()}/api/auth/${id}/callback`;
   return (
     <details className="rounded-md border border-line" open={Boolean(saved?.lastError)}>
@@ -40,7 +42,9 @@ export function ProviderSettings({ id, saved }: { id: ProviderId; saved?: Provid
         <span className="font-normal text-soft">{saved ? (saved.lastError ? "Needs attention" : "Saved") : "Not set up"}</span>
       </summary>
       <div className="border-t border-line px-5 py-5">
-        {saved?.lastError && <p role="alert" className="mb-5 text-bad">{title} is rejecting the client secret. It has probably expired. Create a new one and save it here.</p>}
+        {problem && (
+          <p role="alert" className="mb-5 text-bad">{problem.text}{problem.link && <> <a className="font-semibold underline" href={problem.link.href} target="_blank" rel="noopener noreferrer">{problem.link.label}</a></>}</p>
+        )}
         <ol className="list-decimal space-y-2 pl-5">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
         <p className="mt-3"><a className="font-semibold underline" href={where} target="_blank" rel="noopener noreferrer">Open {id === "microsoft" ? "Microsoft Entra" : "Google Cloud"}</a></p>
         <div className="my-5 flex flex-wrap items-center gap-3 rounded-md bg-wash p-3">

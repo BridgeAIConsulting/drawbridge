@@ -25,8 +25,8 @@ export default async function HostPage({ params, searchParams }: Props) {
       company={company}
       side={
         <>
-          <h1 className="text-4xl leading-tight font-bold">{names}</h1>
-          {hosts.length === 1 && hosts[0].title && <p className="mt-2">{hosts[0].title}</p>}
+          <h1 className="text-3xl leading-tight lg:text-4xl font-bold">{names}</h1>
+          {hosts.length === 1 && hosts[0].title && <p className="mt-2 text-soft">{hosts[0].title}</p>}
         </>
       }
     >

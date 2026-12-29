@@ -6,8 +6,9 @@ import { z } from "zod";
 import { act, text } from "@/lib/action";
 import { cancelBooking, loadBooking } from "@/lib/bookings";
 import { db } from "@/lib/db";
-import { bookingLog, bookings, company, eventTypes, sessions, users, type Role, type User, type WeeklyHours } from "@/lib/db/schema";
+import { bookingLog, bookings, company, eventTypes, sessions, users, type Role, type User } from "@/lib/db/schema";
 import { UserError } from "@/lib/errors";
+import { readHours } from "@/lib/hours";
 import { atLeast, endSession, requireUser } from "@/lib/session";
 import { questionList } from "@/lib/questions";
 import { REMINDER_TIMES } from "@/lib/reminders";
@@ -54,18 +55,6 @@ const profileSchema = z.object({
   address: optional(300),
 });
 
-function readHours(form: FormData): WeeklyHours {
-  const hours: WeeklyHours = {};
-  for (let day = 0; day < 7; day++) {
-    if (!form.get(`day${day}`)) continue;
-    const [start, end] = [text(form, `start${day}`), text(form, `end${day}`)];
-    const time = /^([01]\d|2[0-3]):[0-5]\d$/;
-    if (!time.test(start) || !time.test(end) || start >= end) throw new UserError("Each day's end time has to be after its start time.");
-    hours[day] = [{ start, end }];
-  }
-  return hours;
-}
-
 export const saveProfile = async (form: FormData) =>
   act("Saved", async () => {
     const user = await requireUser();
@@ -109,10 +98,10 @@ const typeSchema = z.object({
 });
 
 export const saveType = async (id: string | null, form: FormData) =>
-  act("Saved", async () => {
+  act(id ? "Saved" : "Added to the list above", async () => {
     await requireUser("admin");
     const raw = Object.fromEntries(form);
-    const input = parse(typeSchema, { ...raw, slug: raw.slug || slugify(String(raw.name ?? "")) });
+    const input = parse(typeSchema, { ...raw, slug: String(raw.slug ?? "").trim().replace(/\s+/g, "-") || slugify(String(raw.name ?? "")) });
     assertSlug(input.slug);
     const locations = parse(z.array(z.enum(["online", "link", "phone", "in_person"])).min(1, "Choose at least one way to meet."), form.getAll("locations"));
     let questions;

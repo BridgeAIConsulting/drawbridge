@@ -10,6 +10,7 @@
   --color-bad: #b3261e;
   --color-accent: var(--accent);
   --color-onaccent: var(--on-accent);
+  --radius-md: 0.625rem;
 }
 
 @layer base {
@@ -27,4 +28,12 @@
 }
 @utility btn-plain {
   @apply inline-flex min-h-11 items-center justify-center rounded-md border border-[#9a9fa6] bg-white px-4 font-semibold text-ink hover:bg-wash disabled:opacity-50;
+}
+
+/* Browsers put their own arrow hard against the edge, so draw one with room around it. */
+select.field {
+  appearance: none;
+  padding-right: 2.5rem;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235b6067' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 0.875rem center;
+  text-overflow: ellipsis;
 }

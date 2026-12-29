@@ -23,8 +23,8 @@ export default async function ManagePage({ params }: { params: Promise<{ token: 
       company={await getCompany()}
       side={
         <>
-          <p>{joinNames(hosts)}</p>
-          <h1 className="mt-2 text-4xl leading-tight font-bold">{booking.typeName}</h1>
+          <p className="text-soft">{joinNames(hosts)}</p>
+          <h1 className="mt-2 text-3xl leading-tight lg:text-4xl font-bold">{booking.typeName}</h1>
         </>
       }
     >

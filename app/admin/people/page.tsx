@@ -41,10 +41,12 @@ export default async function PeoplePage() {
         </ul>
       </Section>
       <Section title="Add someone" intro="Drawbridge doesn't email them. Send them the sign-in link yourself.">
-        <ActionForm key={team.length} action={invite} submit="Add" className="grid gap-5">
+        <ActionForm action={invite} submit="Add" className="grid gap-5">
+          <div key={team.length} className="grid gap-5">
           <Field label="Name"><input className="field" name="name" required maxLength={100} /></Field>
           <Field label="Work email" hint="The address they sign in to Microsoft or Google with."><input className="field" name="email" type="email" required maxLength={200} /></Field>
           <Field label="Role"><Roles value="member" /></Field>
+          </div>
         </ActionForm>
         <div className="mt-6 flex flex-wrap items-center gap-3 rounded-md bg-wash p-3"><code className="min-w-0 flex-1 text-sm break-all">{appUrl()}/login</code><CopyButton text={`${appUrl()}/login`} label="Copy sign-in link" /></div>
       </Section>
