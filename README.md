@@ -43,13 +43,21 @@ At [Bridge AI Consulting](https://github.com/BridgeAIConsulting) we built a sche
 
 **Vercel**
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FBridgeAIConsulting%2Fdrawbridge&project-name=drawbridge&repository-name=drawbridge&env=APP_SECRET&envDescription=At+least+32+random+characters.+Run%3A+openssl+rand+-base64+32.+Keep+a+copy%2C+you+need+it+to+finish+setup.&envLink=https%3A%2F%2Fgithub.com%2FBridgeAIConsulting%2Fdrawbridge%23settings&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+1. [Fork this repository](https://github.com/BridgeAIConsulting/drawbridge/fork) on GitHub. Your copy stays linked to this one, so you can get updates with one click.
+2. In Vercel, [create a new project](https://vercel.com/new), import your fork and deploy it.
+3. Open your site. It walks you through adding a database and a secret, then redeploying.
 
-This creates a Postgres database for you and asks for one setting, `APP_SECRET`.
+A fork of a public repository is always public. That's fine, because your secrets and data are never stored in it.
 
 **Docker**
 
-Put `APP_SECRET`, `APP_URL` and `POSTGRES_PASSWORD` (letters and numbers only) in a file called `.env`, then:
+Get the code:
+
+```bash
+git clone https://github.com/BridgeAIConsulting/drawbridge.git
+```
+
+In the `drawbridge` folder, put `APP_SECRET`, `APP_URL` and `POSTGRES_PASSWORD` (letters and numbers only) in a file called `.env`, then:
 
 ```bash
 docker compose up -d
@@ -117,6 +125,22 @@ Admins choose up to two reminders for each meeting type, from an hour to a week 
 - Just before sending, Drawbridge checks the host's calendar, so guests aren't reminded about a meeting that has been cancelled or moved.
 - If someone books or moves a meeting after a reminder was due, that one is skipped.
 - With Docker, reminders go out within about 5 minutes of the time you choose. On Vercel it can be up to 30 minutes on the free plan and about 15 on paid plans.
+
+## Updating
+
+You choose when to update. Your settings, bookings and calendar connections are kept, and the database is brought up to date for you.
+
+**On Vercel:** open your fork on GitHub and choose **Sync fork**, then **Update branch**. Vercel redeploys by itself.
+
+**With Docker:** back up your database, then run this in the `drawbridge` folder:
+
+```bash
+git pull && docker compose up -d --build
+```
+
+To hear about new versions, choose **Watch → Custom → Releases** on [this repository](https://github.com/BridgeAIConsulting/drawbridge). Update soon after any release that mentions security.
+
+If you've changed the code, GitHub may ask you to sort out conflicts first. Your name, logo, colors, questions and meeting types aren't in the code, so they never cause any.
 
 ## Good to know
 

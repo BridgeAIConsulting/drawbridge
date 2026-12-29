@@ -7,7 +7,7 @@ import type { Identity, Tokens } from "./providers";
 import { DEFAULT_HOURS } from "./slots";
 
 /** Addresses the app uses itself, so no one can have them as a booking link. */
-const RESERVED = ["admin", "api", "login", "logout", "logo", "m", "setup", "_next", "favicon.ico", "robots.txt"];
+const RESERVED = ["admin", "api", "login", "logout", "logo", "m", "not-ready", "setup", "_next", "favicon.ico", "robots.txt"];
 
 export const slugify = (s: string) =>
   s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
