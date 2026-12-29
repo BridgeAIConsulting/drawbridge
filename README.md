@@ -20,6 +20,8 @@ At [Bridge AI Consulting](https://github.com/BridgeAIConsulting) we built a sche
 - **It looks like your company.** Your name, logo, color and web address, with no "powered by" badge.
 - **No fee per person.** Add the whole team. You only pay for hosting.
 - **Book several people at once.** `/tim+ann` only offers times when both are free, even if one uses Outlook and the other Google.
+- **Ask what you need to know.** Add your own questions to each type of meeting, and see the answers before the call.
+- **See what brings people in.** Tag a link for LinkedIn or your email signature, and Drawbridge counts the bookings from each.
 - **No double bookings.** Drawbridge checks the calendar again at the moment someone books.
 - **Your calendar stays in charge.** Move or delete a meeting in Outlook or Google and Drawbridge follows, so there's no second system to keep up to date.
 - **It's yours to change.** The code is MIT licensed, so you can adapt it to how your company works.
@@ -83,8 +85,11 @@ See [Use your own domain](docs/domain.md) for `meet.example.com` or `example.com
 | `/tim` | Tim's booking page |
 | `/tim/30-minutes` | One of Tim's meeting types |
 | `/tim+ann` | Tim and Ann together, up to 6 people |
+| `/tim?source=linkedin` | Any link with a source added, which is saved with the booking |
 
 Links come from the first part of each person's email address, so `tim@example.com` gets `/tim` and `tim.d@example.com` gets `/tim.d`. People can change theirs under **My booking page**, which also makes group links.
+
+The source is only shown to staff. It counts people who book, not everyone who clicks. No cookies are used, so someone who comes back later through a plain link has no source.
 
 For a group link:
 
@@ -107,7 +112,7 @@ If you change the address, [update the redirect address](docs/domain.md#update-m
 
 ## Good to know
 
-- Everyone on an invitation can see its reschedule and cancel link, including anyone it's forwarded to.
+- Everyone on an invitation can see the guest's answers and the reschedule and cancel link, including anyone it's forwarded to. Don't ask for anything sensitive.
 - Removing someone deletes their calendar access from Drawbridge. Meetings already in their calendar stay there.
 - Booking details are kept until you delete them from the database.
 

@@ -3,6 +3,9 @@ import { boolean, date, index, integer, jsonb, pgTable, text, timestamp, uniqueI
 export type ProviderId = "microsoft" | "google";
 /** admin: everything. manager: everyone's meetings. member: their own meetings. */
 export type Role = "admin" | "manager" | "member";
+/** Something a company asks when people book a type of meeting. */
+export interface Question { id: string; label: string; kind: "short" | "long" | "choice"; options: string[]; required: boolean }
+export interface Answer { question: string; answer: string }
 /** online: Teams or Meet, whichever the host has. link: the host's own video link, such as Zoom. */
 export type Location = "online" | "link" | "phone" | "in_person";
 /** Opening hours by weekday, 0 = Sunday. Times are HH:mm in the host's time zone. */
@@ -77,6 +80,7 @@ export const eventTypes = pgTable("event_types", {
   maxDaysAhead: integer("max_days_ahead").notNull().default(60),
   locations: jsonb("locations").$type<Location[]>().notNull(),
   requirePhone: boolean("require_phone").notNull().default(false),
+  questions: jsonb("questions").$type<Question[]>().notNull().default([]),
   titleTemplate: text("title_template").notNull().default("{meeting}: {guest} and {host}"),
   hostIds: jsonb("host_ids").$type<string[] | null>(), // null = everyone
   active: boolean("active").notNull().default(true),
@@ -100,6 +104,9 @@ export const bookings = pgTable(
     guestTimeZone: text("guest_time_zone").notNull(),
     extraGuests: jsonb("extra_guests").$type<string[]>().notNull(),
     notes: text("notes"),
+    answers: jsonb("answers").$type<Answer[]>().notNull().default([]),
+    /** The ?source= tag on the link they used. Only staff see it. */
+    source: text("source"),
     location: text("location").$type<Location>().notNull(),
     locationText: text("location_text"),
     joinUrl: text("join_url"),

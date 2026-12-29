@@ -54,5 +54,5 @@ export async function addType(db: Db, values: Partial<typeof schema.eventTypes.$
 }
 
 export const request = (start: Date, values = {}) => ({
-  start, name: "Ada Guest", email: "ada@guest.example", phone: null, notes: null, extraGuests: [], timeZone: "Europe/London", location: "online" as const, ...values,
+  start, name: "Ada Guest", email: "ada@guest.example", phone: null, notes: null, answers: {}, source: null, extraGuests: [], timeZone: "Europe/London", location: "online" as const, ...values,
 });

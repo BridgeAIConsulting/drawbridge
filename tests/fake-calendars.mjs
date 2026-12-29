@@ -2,6 +2,8 @@
 // They answer fetch() calls the way the real services do, so tests cover our actual requests.
 import { randomUUID } from "node:crypto";
 
+const rawMail = (init) => JSON.parse(init.body).raw;
+
 export function createFakes() {
   const state = {
     events: new Map(), // id -> { start, end, show, cancelled, body, attendees }
@@ -117,6 +119,13 @@ export function createFakes() {
       }
       if (method === "PATCH") move(e, new Date(body.start.dateTime), new Date(body.end.dateTime));
       return json(toGoogle(e));
+    }
+    if (url.host === "gmail.googleapis.com") {
+      const [head, ...body] = Buffer.from(rawMail(init), "base64url").toString().split("\r\n\r\n");
+      const subject = /^Subject: (.*)$/m.exec(head)[1].trim().replace(/=\?UTF-8\?B\?(.*?)\?=\s*/gi, (_, b) => Buffer.from(b, "base64").toString());
+      const text = /base64/i.test(head) ? Buffer.from(body.join(""), "base64").toString() : body.join("\r\n\r\n");
+      state.mail.push({ subject, body: { content: text }, head });
+      return json({ id: "sent" });
     }
     throw new Error(`Unexpected request to ${url.host}`);
   }

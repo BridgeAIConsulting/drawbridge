@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { eventTypes, users, type EventType, type User } from "@/lib/db/schema";
 import { requirePage } from "@/lib/session";
 import { deleteType, saveType } from "../actions";
+import { QuestionEditor } from "./QuestionEditor";
 
 export const metadata: Metadata = { title: "Meeting types" };
 
@@ -38,6 +39,7 @@ function TypeForm({ type, team }: { type?: EventType; team: User[] }) {
         {LOCATIONS.map(([id, label]) => <Check key={id} name="locations" value={id} label={label} defaultChecked={type ? type.locations.includes(id) : id === "online"} />)}
       </fieldset>
       <Check name="requirePhone" label="Always ask for a phone number" defaultChecked={type?.requirePhone} />
+      <QuestionEditor initial={type?.questions ?? []} />
       <Field label="Invitation title" hint="You can use {meeting}, {guest}, {host} and {company}."><input className="field" name="titleTemplate" required maxLength={200} defaultValue={type?.titleTemplate ?? "{meeting}: {guest} and {host}"} /></Field>
       <Field label="Link name" hint="Optional. Made from the name if you leave it blank."><input className="field" name="slug" maxLength={60} defaultValue={type?.slug} /></Field>
       <Field label="Who offers this"><select className="field" name="hosts" defaultValue={type?.hostIds ? "some" : "all"}><option value="all">Everyone</option><option value="some">Only the people ticked below</option></select></Field>

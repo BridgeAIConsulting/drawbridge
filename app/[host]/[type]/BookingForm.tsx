@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { formatDay, formatTime, SlotPicker, useTimeZone } from "@/components/SlotPicker";
-import type { Location } from "@/lib/db/schema";
+import type { Location, Question } from "@/lib/db/schema";
 import { withBase } from "@/lib/base";
 
 interface Booked {
@@ -12,11 +12,13 @@ interface Booked {
   manage: string;
 }
 
-export function BookingForm({ host, hostName, type, duration, requirePhone, locations }: {
+export function BookingForm({ host, hostName, type, duration, questions, source, requirePhone, locations }: {
   host: string;
   hostName: string;
   type: string;
   duration: number;
+  questions: Question[];
+  source: string | null;
   requirePhone: boolean;
   locations: { id: Location; label: string }[];
 }) {
@@ -33,13 +35,14 @@ export function BookingForm({ host, hostName, type, duration, requirePhone, loca
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const answers = Object.fromEntries(questions.map((q) => [q.id, form[`question-${q.id}`] ?? ""]));
     setSending(true);
     setError(null);
     try {
       const res = await fetch(withBase("/api/book"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, host, type, start: slot, timeZone: tz, location, extraGuests: form.extraGuests.split(/[\s,;]+/).filter(Boolean) }),
+        body: JSON.stringify({ ...form, answers, source, host, type, start: slot, timeZone: tz, location, extraGuests: form.extraGuests.split(/[\s,;]+/).filter(Boolean) }),
       });
       const data = await res.json();
       if (res.ok) return setBooked(data);
@@ -77,14 +80,14 @@ export function BookingForm({ host, hostName, type, duration, requirePhone, loca
   return (
     <>
       {error && <p role="alert" className="mb-6 rounded-md border border-bad px-4 py-3 text-bad">{error}</p>}
-      {/* Kept in the page while the details are filled in, so going back doesn't lose the chosen day. */}
+      {/* Both steps stay in the page, so going back and forth never loses the chosen day or anything typed. */}
       <div hidden={details}>
         <SlotPicker query={new URLSearchParams({ host, type }).toString()} tz={tz} onTz={setTz} selected={slot} refresh={refresh}
           onSelect={(s) => { setSlot(s); setError(null); if (s) setDetails(true); }} />
       </div>
-      {details && slot && (
+      <div hidden={!details || !slot}>
         <form onSubmit={submit} className="max-w-xl">
-          <h2 className="text-2xl font-bold">{formatDay(slot, tz)} at {formatTime(slot, tz)}</h2>
+          <h2 className="text-2xl font-bold">{slot && `${formatDay(slot, tz)} at ${formatTime(slot, tz)}`}</h2>
           <p className="mt-1 text-soft">{zone} time. <button type="button" className="font-semibold text-ink underline" onClick={() => setDetails(false)}>Change time</button></p>
           <div className="mt-6 grid gap-5">
             <label className="font-semibold">Your name<input className="field mt-1 font-normal" name="name" required maxLength={100} autoComplete="name" /></label>
@@ -106,13 +109,28 @@ export function BookingForm({ host, hostName, type, duration, requirePhone, loca
             {(requirePhone || location === "phone") && (
               <label className="font-semibold">Phone number<input className="field mt-1 font-normal" name="phone" type="tel" required maxLength={40} autoComplete="tel" /></label>
             )}
+            {questions.map((q) => {
+              const field = { className: "field mt-1 font-normal", name: `question-${q.id}`, required: q.required };
+              return (
+                <label key={q.id} className="font-semibold">{q.label}{!q.required && <span className="font-normal text-soft"> (optional)</span>}
+                  {q.kind === "short" && <input {...field} maxLength={200} />}
+                  {q.kind === "long" && <textarea {...field} rows={3} maxLength={2000} />}
+                  {q.kind === "choice" && (
+                    <select {...field} defaultValue="">
+                      <option value="">Choose one</option>
+                      {q.options.map((o) => <option key={o}>{o}</option>)}
+                    </select>
+                  )}
+                </label>
+              );
+            })}
             <label className="font-semibold">Anything we should know? <span className="font-normal text-soft">(optional)</span><textarea className="field mt-1 font-normal" name="notes" rows={3} maxLength={2000} /></label>
             <label className="font-semibold">Invite others <span className="font-normal text-soft">(optional)</span><input className="field mt-1 font-normal" name="extraGuests" placeholder="Email addresses, separated by commas" /></label>
             <div aria-hidden="true" className="absolute -left-[9999px]"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
             <div><button className="btn" disabled={sending}>{sending ? "Booking…" : "Book meeting"}</button></div>
           </div>
         </form>
-      )}
+      </div>
     </>
   );
 }

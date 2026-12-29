@@ -33,6 +33,7 @@ export function inviteHtml(booking: Booking, type: EventType, host: User, hostNa
   } else if (booking.locationText) parts.push(`<p>${escapeHtml(booking.locationText)}</p>`);
   const details = [`Guest: ${escapeHtml(booking.guestName)} (${escapeHtml(booking.guestEmail)})`];
   if (booking.guestPhone) details.push(`Phone: ${escapeHtml(booking.guestPhone)}`);
+  for (const a of booking.answers) details.push(`${escapeHtml(a.question)}: ${lines(a.answer)}`);
   if (booking.notes) details.push(`Notes: ${lines(booking.notes)}`);
   parts.push(`<p>${details.join("<br>")}</p>`);
   // Extra guests see the invitation too, so this link says whose booking it changes.

@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { bookingLog, bookings, company, eventTypes, sessions, users, type Role, type User, type WeeklyHours } from "@/lib/db/schema";
 import { UserError } from "@/lib/errors";
 import { atLeast, endSession, requireUser } from "@/lib/session";
+import { questionList } from "@/lib/questions";
 import { assertSlug, inviteUser, removeUser, setRole, slugify } from "@/lib/users";
 import { email, optional, parse, timeZone, webUrl } from "@/lib/validate";
 
@@ -104,6 +105,13 @@ export const saveType = async (id: string | null, form: FormData) =>
     const input = parse(typeSchema, { ...raw, slug: raw.slug || slugify(String(raw.name ?? "")) });
     assertSlug(input.slug);
     const locations = parse(z.array(z.enum(["online", "link", "phone", "in_person"])).min(1, "Choose at least one way to meet."), form.getAll("locations"));
+    let questions;
+    try {
+      questions = JSON.parse(String(raw.questions || "[]"));
+    } catch {
+      throw new UserError("Those questions couldn't be read. Please try again.");
+    }
+    questions = parse(questionList, questions);
     const hosts = parse(z.array(z.uuid()), form.getAll("hostIds"));
     if (form.get("hosts") === "some" && !hosts.length) throw new UserError("Choose at least one person, or offer it to everyone.");
     const [taken] = await db()
@@ -114,6 +122,7 @@ export const saveType = async (id: string | null, form: FormData) =>
     const values = {
       ...input,
       locations,
+      questions,
       requirePhone: form.get("requirePhone") === "on",
       active: form.get("active") === "on",
       hostIds: form.get("hosts") === "some" ? hosts : null,
