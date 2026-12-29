@@ -27,6 +27,14 @@ export interface NewEvent {
   createVideoLink: boolean;
 }
 
+export interface Mail {
+  to: string[];
+  subject: string;
+  html: string;
+  /** Keep it in the sender's Sent folder. Gmail always does. */
+  keepCopy: boolean;
+}
+
 export interface Identity {
   subject: string;
   emails: string[];
@@ -57,7 +65,7 @@ export interface CalendarProvider {
   createEvent(accessToken: string, event: NewEvent): Promise<CreatedEvent>;
   moveEvent(accessToken: string, id: string, start: Date, end: Date, timeZone: string): Promise<void>;
   cancelEvent(accessToken: string, id: string, message: string): Promise<void>;
-  sendMail(accessToken: string, to: string, subject: string, html: string): Promise<void>;
+  sendMail(accessToken: string, mail: Mail): Promise<void>;
 }
 
 export class ProviderError extends Error {

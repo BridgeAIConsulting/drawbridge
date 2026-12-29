@@ -10,6 +10,7 @@ import { bookingLog, bookings, company, eventTypes, sessions, users, type Role, 
 import { UserError } from "@/lib/errors";
 import { atLeast, endSession, requireUser } from "@/lib/session";
 import { questionList } from "@/lib/questions";
+import { REMINDER_TIMES } from "@/lib/reminders";
 import { assertSlug, inviteUser, removeUser, setRole, slugify } from "@/lib/users";
 import { email, optional, parse, timeZone, webUrl } from "@/lib/validate";
 
@@ -78,10 +79,19 @@ export const saveProfile = async (form: FormData) =>
       .where(eq(users.id, user.id));
   });
 
-export const turnOffMail = async () =>
-  act("Booking emails are off", async () => {
+/** Turning something on here only works once they've given permission to send email. Otherwise it starts with signing in again. */
+export const setBookingEmails = async (on: boolean) =>
+  act(on ? "Booking emails are on" : "Booking emails are off", async () => {
     const user = await requireUser();
-    await db().update(users).set({ mailEnabled: false }).where(eq(users.id, user.id));
+    if (on && !user.remindersEnabled && !user.mailEnabled) throw new UserError("Please reload the page and try again.");
+    await db().update(users).set({ mailEnabled: on === true }).where(eq(users.id, user.id));
+  });
+
+export const setReminders = async (on: boolean) =>
+  act(on ? "Reminders are on" : "Reminders are off", async () => {
+    const user = await requireUser();
+    if (on && !user.mailEnabled && !user.remindersEnabled) throw new UserError("Please reload the page and try again.");
+    await db().update(users).set({ remindersEnabled: on === true }).where(eq(users.id, user.id));
   });
 
 const minutes = (max: number) => z.coerce.number("Please enter a number.").int().min(0).max(max);
@@ -112,6 +122,8 @@ export const saveType = async (id: string | null, form: FormData) =>
       throw new UserError("Those questions couldn't be read. Please try again.");
     }
     questions = parse(questionList, questions);
+    const reminders = [...new Set(form.getAll("reminders").map(Number).filter(Boolean))].sort((a, b) => b - a);
+    if (reminders.length > 2 || !reminders.every((m) => REMINDER_TIMES.some(([time]) => time === m))) throw new UserError("Please choose the reminder times again.");
     const hosts = parse(z.array(z.uuid()), form.getAll("hostIds"));
     if (form.get("hosts") === "some" && !hosts.length) throw new UserError("Choose at least one person, or offer it to everyone.");
     const [taken] = await db()
@@ -123,6 +135,7 @@ export const saveType = async (id: string | null, form: FormData) =>
       ...input,
       locations,
       questions,
+      reminders,
       requirePhone: form.get("requirePhone") === "on",
       active: form.get("active") === "on",
       hostIds: form.get("hosts") === "some" ? hosts : null,

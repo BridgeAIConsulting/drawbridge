@@ -6,8 +6,6 @@ Drawbridge is an open-source alternative to paid scheduling tools, for companies
 
 ![A booking page with a calendar and available times](docs/images/booking-page.png)
 
-> **Early version.** It has been tested against simulated Microsoft and Google services, but not yet used by a real team. Try it with a test account first.
-
 ## Why we built it
 
 Booking a meeting is simple: find a time that works and send an invitation. Yet the usual choice is between emailing back and forth and paying a monthly fee per person for a service that holds your clients' details and has access to your team's calendars.
@@ -22,11 +20,12 @@ At [Bridge AI Consulting](https://github.com/BridgeAIConsulting) we built a sche
 - **Book several people at once.** `/tim+ann` only offers times when both are free, even if one uses Outlook and the other Google.
 - **Ask what you need to know.** Add your own questions to each type of meeting, and see the answers before the call.
 - **See what brings people in.** Tag a link for LinkedIn or your email signature, and Drawbridge counts the bookings from each.
+- **Fewer no-shows.** Guests get an email reminder from the host's own address, with the link to join, reschedule or cancel.
 - **No double bookings.** Drawbridge checks the calendar again at the moment someone books.
 - **Your calendar stays in charge.** Move or delete a meeting in Outlook or Google and Drawbridge follows, so there's no second system to keep up to date.
 - **It's yours to change.** The code is MIT licensed, so you can adapt it to how your company works.
 
-**It's a good fit if** your company uses Microsoft 365 or Google Workspace, and someone can spend a little time on setup. **It isn't yet if** you use a personal Gmail or Outlook.com account, or need reminders, repeating meetings or payments.
+**It's a good fit if** your company uses Microsoft 365 or Google Workspace, and someone can spend a little time on setup. **It isn't yet if** you use a personal Gmail or Outlook.com account, or need repeating meetings or payments.
 
 ## What you get
 
@@ -36,7 +35,7 @@ At [Bridge AI Consulting](https://github.com/BridgeAIConsulting) we built a sche
 
 ![The staff page listing upcoming meetings](docs/images/meetings.png)
 
-**Not built yet:** automatic reminders, repeating meetings, links that pick whoever is free, and managing meetings from Claude.
+**Not built yet:** repeating meetings, links that pick whoever is free, and managing meetings from Claude.
 
 ## Set it up
 
@@ -44,13 +43,21 @@ At [Bridge AI Consulting](https://github.com/BridgeAIConsulting) we built a sche
 
 **Vercel**
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FBridgeAIConsulting%2Fdrawbridge&project-name=drawbridge&repository-name=drawbridge&env=APP_SECRET&envDescription=At+least+32+random+characters.+Run%3A+openssl+rand+-base64+32.+Keep+a+copy%2C+you+need+it+to+finish+setup.&envLink=https%3A%2F%2Fgithub.com%2FBridgeAIConsulting%2Fdrawbridge%23settings&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+1. [Fork this repository](https://github.com/BridgeAIConsulting/drawbridge/fork) on GitHub. Your copy stays linked to this one, so you can get updates with one click.
+2. In Vercel, [create a new project](https://vercel.com/new), import your fork and deploy it.
+3. Open your site. It walks you through adding a database and a secret, then redeploying.
 
-This creates a Postgres database for you and asks for one setting, `APP_SECRET`.
+A fork of a public repository is always public. That's fine, because your secrets and data are never stored in it.
 
 **Docker**
 
-Put `APP_SECRET`, `APP_URL` and `POSTGRES_PASSWORD` (letters and numbers only) in a file called `.env`, then:
+Get the code:
+
+```bash
+git clone https://github.com/BridgeAIConsulting/drawbridge.git
+```
+
+In the `drawbridge` folder, put `APP_SECRET`, `APP_URL` and `POSTGRES_PASSWORD` (letters and numbers only) in a file called `.env`, then:
 
 ```bash
 docker compose up -d
@@ -66,7 +73,7 @@ Open your site. It walks you through registering the app and shows the exact add
 |---|---|---|
 | Who can sign in | Your organization only | Your organization only (choose "Internal") |
 | Permissions | Read your profile, read and change your calendar | Read your profile, see and change your calendar events |
-| Only if a host turns on booking emails | Send email as you | Send email as you |
+| Only if a host turns on reminders or booking emails | Send email as you | Send email as you |
 
 Each person gives access to their own calendar only. Personal Gmail and Outlook.com accounts aren't supported.
 
@@ -109,6 +116,31 @@ For a group link:
 If you change the address, [update the redirect address](docs/domain.md#update-microsoft-and-google) in Microsoft Entra or Google Cloud too.
 
 **Locked out?** This usually means the client secret expired. Go to `/setup`, enter `APP_SECRET` and save a new one.
+
+## Reminders
+
+Admins choose up to two reminders for each meeting type, from an hour to a week before. The default is one day before.
+
+- They're sent from the host's own Outlook or Gmail, so each host has to allow it once. **People** shows who hasn't.
+- Just before sending, Drawbridge checks the host's calendar, so guests aren't reminded about a meeting that has been cancelled or moved.
+- If someone books or moves a meeting after a reminder was due, that one is skipped.
+- With Docker, reminders go out within about 5 minutes of the time you choose. On Vercel it can be up to 30 minutes on the free plan and about 15 on paid plans.
+
+## Updating
+
+You choose when to update. Your settings, bookings and calendar connections are kept, and the database is brought up to date for you.
+
+**On Vercel:** open your fork on GitHub and choose **Sync fork**, then **Update branch**. Vercel redeploys by itself.
+
+**With Docker:** back up your database, then run this in the `drawbridge` folder:
+
+```bash
+git pull && docker compose up -d --build
+```
+
+To hear about new versions, choose **Watch → Custom → Releases** on [this repository](https://github.com/BridgeAIConsulting/drawbridge). Update soon after any release that mentions security.
+
+If you've changed the code, GitHub may ask you to sort out conflicts first. Your name, logo, colors, questions and meeting types aren't in the code, so they never cause any.
 
 ## Good to know
 

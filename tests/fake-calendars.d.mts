@@ -3,6 +3,7 @@ export interface FakeEvent { id: string; start: Date; end: Date; show: string; c
 export interface FakeState {
   events: Map<string, FakeEvent>;
   accounts: Record<string, string>;
+  denyMail: boolean;
   mail: any[];
   calls: FakeCall[];
   intercept: null | ((call: FakeCall) => Response | undefined | Promise<Response | undefined>);

@@ -5,8 +5,8 @@ import { Check, Field, Section } from "@/components/ui";
 import { typesFor } from "@/lib/bookings";
 import { appUrl } from "@/lib/env";
 import { requirePage } from "@/lib/session";
-import { saveProfile, signOutEverywhere, turnOffMail } from "../actions";
-import { withBase } from "@/lib/base";
+import { saveProfile, signOutEverywhere, setBookingEmails, setReminders } from "../actions";
+import { TurnOnMail } from "@/components/MailSwitch";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { ShareLinks } from "./ShareLinks";
@@ -14,8 +14,9 @@ import { ShareLinks } from "./ShareLinks";
 export const metadata: Metadata = { title: "My booking page" };
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-export default async function ProfilePage() {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const user = await requirePage();
+  const { error } = await searchParams;
   const [types, team] = await Promise.all([
     typesFor(user),
     db().select().from(users).where(and(eq(users.status, "active"), ne(users.id, user.id))).orderBy(users.name),
@@ -25,6 +26,7 @@ export default async function ProfilePage() {
   return (
     <>
       <h1 className="pt-6 pb-8 text-4xl font-bold">My booking page</h1>
+      {error && <p role="alert" className="mb-6 rounded-md border border-bad px-4 py-3 text-bad">{error}</p>}
       <ShareLinks
         base={appUrl()}
         me={user.slug}
@@ -57,15 +59,13 @@ export default async function ProfilePage() {
           <Field label="Where you meet in person" hint="Optional. Leave blank to use the company's address."><input className="field" name="address" maxLength={300} defaultValue={user.address ?? ""} /></Field>
         </ActionForm>
       </Section>
+      <Section title="Reminders to your guests" intro="Sent from your own mailbox, so replies come to you. Admins choose when they go out.">
+        <p className="mb-4">{user.remindersEnabled ? "On. Guests get an email before each meeting." : `Off. Your guests won't get reminders.${user.mailEnabled ? "" : " Turning this on asks for permission to send email as you."}`}</p>
+        {user.remindersEnabled ? <ActionForm action={setReminders.bind(null, false)} submit="Turn off" plain /> : <TurnOnMail user={user} kind="reminders" label="Turn on reminders" action={setReminders.bind(null, true)} />}
+      </Section>
       <Section title="Booking emails" intro="Meetings always appear in your calendar. You can also get an email when someone books, moves or cancels.">
-        {user.mailEnabled ? (
-          <><p className="mb-4">On. Emails go to {user.email}.</p><ActionForm action={turnOffMail} submit="Turn off" plain /></>
-        ) : (
-          <>
-            <p className="mb-4">Off. Turning this on asks for one more permission: sending email as you. It&rsquo;s only used to email you.</p>
-            {user.provider && <a className="btn-plain" href={withBase(`/api/auth/${user.provider}/start?mail=1&consent=1`)}>Turn on booking emails</a>}
-          </>
-        )}
+        <p className="mb-4">{user.mailEnabled ? `On. Emails go to ${user.email}.` : `Off.${user.remindersEnabled ? "" : " Turning this on asks for permission to send email as you. These emails only go to you."}`}</p>
+        {user.mailEnabled ? <ActionForm action={setBookingEmails.bind(null, false)} submit="Turn off" plain /> : <TurnOnMail user={user} kind="bookings" label="Turn on booking emails" action={setBookingEmails.bind(null, true)} />}
       </Section>
       <Section title="Your account" intro={user.email}>
         <ActionForm action={signOutEverywhere} submit="Sign out on every device" plain />

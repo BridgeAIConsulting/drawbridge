@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { Check, Field, Section } from "@/components/ui";
 import { db } from "@/lib/db";
 import { eventTypes, users, type EventType, type User } from "@/lib/db/schema";
+import { REMINDER_TIMES } from "@/lib/reminders";
 import { requirePage } from "@/lib/session";
 import { deleteType, saveType } from "../actions";
 import { QuestionEditor } from "./QuestionEditor";
@@ -40,6 +41,18 @@ function TypeForm({ type, team }: { type?: EventType; team: User[] }) {
       </fieldset>
       <Check name="requirePhone" label="Always ask for a phone number" defaultChecked={type?.requirePhone} />
       <QuestionEditor initial={type?.questions ?? []} />
+      <fieldset>
+        <legend className="font-semibold">Email reminders to guests</legend>
+        <p className="text-sm text-soft">Sent from the host&rsquo;s own mailbox, once they allow it under My booking page.</p>
+        <div className="mt-1 grid gap-3 sm:grid-cols-2">
+          {[0, 1].map((i) => (
+            <select key={i} className="field" name="reminders" aria-label={i ? "Second reminder" : "First reminder"} defaultValue={(type ? type.reminders[i] : [1440][i]) ?? ""}>
+              <option value="">{i ? "No second reminder" : "No reminder"}</option>
+              {REMINDER_TIMES.map(([minutes, label]) => <option key={minutes} value={minutes}>{label}</option>)}
+            </select>
+          ))}
+        </div>
+      </fieldset>
       <Field label="Invitation title" hint="You can use {meeting}, {guest}, {host} and {company}."><input className="field" name="titleTemplate" required maxLength={200} defaultValue={type?.titleTemplate ?? "{meeting}: {guest} and {host}"} /></Field>
       <Field label="Link name" hint="Optional. Made from the name if you leave it blank."><input className="field" name="slug" maxLength={60} defaultValue={type?.slug} /></Field>
       <Field label="Who offers this"><select className="field" name="hosts" defaultValue={type?.hostIds ? "some" : "all"}><option value="all">Everyone</option><option value="some">Only the people ticked below</option></select></Field>

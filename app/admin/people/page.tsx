@@ -30,7 +30,7 @@ export default async function PeoplePage() {
           {team.map((u) => (
             <li key={u.id} className="py-5 first:pt-0">
               <p className="flex flex-wrap justify-between gap-x-4"><b>{u.name}</b>
-                <span className={u.status === "active" && !u.connected ? "text-bad" : "text-soft"}>{u.status === "invited" ? "Hasn't signed in yet" : u.connected ? "Calendar connected" : "Calendar disconnected"}</span></p>
+                <span className={u.status === "active" && !u.connected ? "text-bad" : "text-soft"}>{u.status === "invited" ? "Hasn't signed in yet" : u.connected ? `Calendar connected${u.remindersEnabled ? "" : ", reminders off"}` : "Calendar disconnected"}</span></p>
               <p className="mb-3 break-words text-soft">{u.email}</p>
               <div className="flex flex-wrap items-start gap-3">
                 <ActionForm action={changeRole.bind(null, u.id)} submit="Save role" plain className="flex flex-wrap items-center gap-3 [&_select]:w-auto"><Roles value={u.role} /></ActionForm>

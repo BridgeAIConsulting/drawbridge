@@ -4,13 +4,14 @@ import { formatInTimeZone } from "date-fns-tz";
 import Link from "next/link";
 import { Fragment } from "react";
 import { ActionForm } from "@/components/ActionForm";
-import { isCoHost, syncHost } from "@/lib/bookings";
+import { isCoHost, syncHost, typesFor } from "@/lib/bookings";
 import { manageToken } from "@/lib/crypto";
 import { db } from "@/lib/db";
 import { bookingLog, bookings, users } from "@/lib/db/schema";
 import { PROVIDERS } from "@/lib/providers";
 import { atLeast, requirePage } from "@/lib/session";
-import { cancelMeeting, setOutcome } from "./actions";
+import { TurnOnMail } from "@/components/MailSwitch";
+import { cancelMeeting, setOutcome, setReminders } from "./actions";
 import { withBase } from "@/lib/base";
 import { joinNames } from "@/lib/invite";
 
@@ -18,7 +19,7 @@ export const metadata: Metadata = { title: "Meetings" };
 const PAGE = 50;
 const SOURCE_DAYS = 90;
 
-const ACTIONS: Record<string, string> = { no_show: "marked as a no-show", completed: "marked as completed" };
+const ACTIONS: Record<string, string> = { no_show: "marked as a no-show", completed: "marked as completed", reminded: "sent a reminder", reminder_failed: "couldn't send a reminder" };
 
 export default async function MeetingsPage({ searchParams }: { searchParams: Promise<{ view?: string; host?: string; page?: string }> }) {
   const user = await requirePage();
@@ -35,6 +36,7 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
     : team;
   const stale = (await Promise.allSettled(toCheck.map((h) => syncHost(h)))).some((r) => r.status === "rejected");
 
+  const askReminders = user.connected && user.remindersEnabled === null && (await typesFor(user)).some((t) => t.reminders.length);
   const now = new Date();
   const theirs = picked ? [or(eq(bookings.hostId, picked.id), isCoHost(picked.id))] : [];
   const rows = await db()
@@ -90,6 +92,13 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
         </div>
       </div>
       {stale && <p role="alert" className="mb-6 text-soft">Some calendars couldn&rsquo;t be checked just now, so very recent changes may be missing.</p>}
+      {askReminders && (
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-md bg-wash p-4">
+          <p className="min-w-60 flex-1"><b>Send reminders to your guests?</b> They come from your own mailbox, so Drawbridge needs permission to send email as you.</p>
+          <TurnOnMail user={user} kind="reminders" label="Turn on reminders" action={setReminders.bind(null, true)} />
+          <ActionForm action={setReminders.bind(null, false)} submit="Not now" plain />
+        </div>
+      )}
       {!shown.length && (
         <div className="border-t border-line py-10">
           <p>{past ? "No past meetings yet." : "Nothing booked yet."}</p>

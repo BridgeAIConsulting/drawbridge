@@ -152,9 +152,9 @@ export const google: CalendarProvider = {
     }
   },
 
-  async sendMail(token, to, subject, html) {
+  async sendMail(token, { to, subject, html }) {
     const message = [
-      `To: ${to}`,
+      `To: ${to.join(", ")}`,
       `Subject: =?UTF-8?B?${Buffer.from(subject).toString("base64")}?=`,
       "MIME-Version: 1.0",
       "Content-Type: text/html; charset=UTF-8",

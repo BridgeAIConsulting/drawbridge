@@ -166,12 +166,12 @@ export const microsoft: CalendarProvider = {
     }
   },
 
-  async sendMail(token, to, subject, html) {
+  async sendMail(token, { to, subject, html, keepCopy }) {
     await api("Send email", token, `${GRAPH}/me/sendMail`, {
       method: "POST",
       body: JSON.stringify({
-        message: { subject, body: { contentType: "HTML", content: html }, toRecipients: [{ emailAddress: { address: to } }] },
-        saveToSentItems: false,
+        message: { subject, body: { contentType: "HTML", content: html }, toRecipients: to.map((address) => ({ emailAddress: { address } })) },
+        saveToSentItems: keepCopy,
       }),
     });
   },

@@ -42,5 +42,17 @@ export function inviteHtml(booking: Booking, type: EventType, host: User, hostNa
   return parts.join("\n");
 }
 
+export function reminderHtml(booking: Booking, hostNames: string, company: Company): string {
+  const parts = [
+    `<p>This is a reminder about your meeting with ${escapeHtml(hostNames)}, ${escapeHtml(company.name)}.</p>`,
+    `<p><b>${escapeHtml(booking.typeName)}</b><br>${escapeHtml(formatWhen(booking.startsAt, booking.guestTimeZone))}</p>`,
+  ];
+  if (booking.joinUrl) parts.push(`<p><a href="${escapeHtml(booking.joinUrl)}">Join the video call</a></p>`);
+  else if (booking.locationText) parts.push(`<p>${escapeHtml(booking.locationText)}</p>`);
+  parts.push(`<p>Can't make it? <a href="${manageUrl(booking.id)}">Reschedule or cancel</a></p>`);
+  if (company.inviteFooter) parts.push(`<p>${lines(company.inviteFooter)}</p>`);
+  return parts.join("\n");
+}
+
 export const formatWhen = (date: Date, timeZone: string) =>
   formatInTimeZone(date, timeZone, "EEEE, MMMM d, yyyy 'at' h:mm a zzz");

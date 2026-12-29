@@ -11,6 +11,11 @@ if (process.env.VERCEL_ENV === "preview") {
   process.exit(0);
 }
 const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+if (!url && process.env.VERCEL) {
+  // On Vercel the database is added after the first deploy, which shows how to do that.
+  console.log("No database yet: skipping migrations");
+  process.exit(0);
+}
 if (!url) {
   console.error("DATABASE_URL is not set. Connect a Postgres database, then try again.");
   process.exit(1);
