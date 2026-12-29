@@ -1,6 +1,6 @@
 # Use your own domain
 
-There are two ways to put Drawbridge on your own web address.
+There are two ways to put Drawbridge on your own web address. If you're setting it up for the first time, do this before you connect Google or Microsoft, so you only have to do that once.
 
 | | `meet.example.com` | `example.com/meet-with` |
 |---|---|---|
@@ -16,13 +16,15 @@ Some website builders can't forward a path. If yours can't, use a subdomain.
 1. In your Drawbridge project, open **Settings → Domains** and add `meet.example.com`.
 2. Add the DNS record Vercel shows you, wherever your domain is managed.
 3. In **Settings → Environment Variables**, set `APP_URL` to `https://meet.example.com`.
-4. Redeploy, then [update Microsoft and Google](#update-microsoft-and-google).
+4. Redeploy.
 
 **With Docker**
 
 1. Point `meet.example.com` at your server.
 2. Set `APP_URL=https://meet.example.com` in `.env`.
-3. Run `docker compose up -d --build`, then [update Microsoft and Google](#update-microsoft-and-google).
+3. Run `docker compose up -d --build`.
+
+Already connected Google or Microsoft? [Update them](#update-google-or-microsoft) as well.
 
 ## Option B: a path on your website
 
@@ -69,26 +71,29 @@ location /meet-with {
 }
 ```
 
-## Update Microsoft and Google
+## Update Google or Microsoft
 
-Both only send people back to addresses you've listed, so sign-in stops working until you add the new one. Do this for either option.
+Skip this if you haven't connected them yet: the setup page will show the right address when you do.
+
+If you have, sign-in stops working until you add the new address, because both only send people back to addresses you've listed.
 
 | Service | Where | Address to add |
 |---|---|---|
-| Microsoft | Entra admin center → App registrations → your app → Authentication | `APP_URL` + `/api/auth/microsoft/callback` |
 | Google | Google Cloud console → your OAuth client → Authorized redirect URIs | `APP_URL` + `/api/auth/google/callback` |
+| Microsoft | Entra admin center → App registrations → your app → Authentication | `APP_URL` + `/api/auth/microsoft/callback` |
 
-For example, `https://example.com/meet-with/api/auth/microsoft/callback`. The setup page shows the exact address to copy.
+For example, `https://example.com/meet-with/api/auth/microsoft/callback`. You can copy the exact address from **Company** if you're still signed in, or from `/setup`.
 
 ## Check it
 
-Open your booking page at the new address, book a test meeting, then use the link in the invitation to cancel it.
+Once Google or Microsoft is connected, open your booking page at the new address, book a test meeting, then use the link in the invitation to cancel it.
 
 ## If something's wrong
 
 | What you see | What to do |
 |---|---|
 | Microsoft or Google says the redirect address doesn't match | Add the address in the table above exactly, including `https://` and the path |
+| "That sign-in expired" | Start from your own address, not the `vercel.app` one |
 | Microsoft says an admin has to approve the app | Ask your Microsoft 365 admin to grant consent under App registrations → your app → API permissions |
 | An error in the logs says to build again | `APP_URL` changed after the site was built, so redeploy or run `docker compose up -d --build` |
 | A page without any styling, or "not found" | Check that your website forwards everything under the path and keeps the path on the other side |

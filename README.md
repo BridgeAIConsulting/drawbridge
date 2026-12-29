@@ -39,68 +39,106 @@ At [Bridge AI Consulting](https://github.com/BridgeAIConsulting) we built a sche
 
 ## Set it up
 
-### 1. Deploy
+These steps use Vercel. To run Drawbridge on your own server, follow [Docker](#docker) instead, then carry on from step 5.
 
-**Vercel**
+You'll need:
 
-1. [Fork this repository](https://github.com/BridgeAIConsulting/drawbridge/fork) on GitHub. Your copy stays linked to this one, so you can get updates with one click.
-2. In Vercel, [create a new project](https://vercel.com/new) and choose **Import** next to your fork.
-3. Fill in the **New Project** screen:
+- A GitHub account and a Vercel account
+- Someone who can change your domain's DNS records
+- Someone who can manage Google Cloud or Microsoft Entra for your company
 
-   | Field | What to enter |
-   |---|---|
-   | Vercel Team | Your company's team. Vercel's free Hobby plan is for personal, non-commercial use, so a company needs Pro. |
-   | Project Name | Anything you like. It becomes your first web address, and you can add your own domain later. |
-   | Root Directory, Application Preset, Build and Output Settings | Leave as they are |
-   | Environment Variables: **Key** | `APP_SECRET` |
-   | Environment Variables: **Value** | A random password of at least 32 characters. A password manager can make one. |
-   | Environment Variables: **Environments** and the lock | Leave as they are |
+Do the steps in order. Google and Microsoft need to know your web address, so setting it first means you only connect them once.
 
-   **Save a copy of `APP_SECRET` in your password manager.** Vercel won't show it to you again, and you need it to finish setup.
+### 1. Fork this repository
 
-4. Choose **Deploy**. The site won't work yet, because it has no database.
-5. In the project, open **Storage**, create a **Neon** Postgres database and connect it to the project. This adds `DATABASE_URL` for you. Leave extras such as **Managed Better Auth** and **Realtime** off, because Drawbridge doesn't use them, and leave any custom prefix empty.
-6. Open **Deployments**, choose the latest one and select **Redeploy**. Then open your site to carry on.
-
-If you miss something, your site tells you what's left to add.
+[Fork it on GitHub](https://github.com/BridgeAIConsulting/drawbridge/fork). Your copy stays linked to this one, so you can [get updates](#updating) with one click.
 
 A fork of a public repository is always public. That's fine, because your secrets and data are never stored in it.
 
-**Docker**
+### 2. Import it into Vercel and deploy
 
-Get the code:
+1. In Vercel, [create a new project](https://vercel.com/new) and choose **Import** next to your fork.
+2. Under **Vercel Team**, choose your company's team. Vercel's free Hobby plan is for personal, non-commercial use, so a company needs Pro.
+3. Leave everything else as it is, including **Environment Variables**, and choose **Deploy**.
+
+When it's done, open the site. It says what's left to add, which is the next step.
+
+### 3. Add the database and `APP_SECRET`
+
+1. In your Vercel project, open **Storage** and create a **Neon** Postgres database. Leave extras such as **Managed Better Auth** and **Realtime** off, because Drawbridge doesn't use them.
+2. Connect it to your project for **Production**. Leave the database branch boxes unticked and the connection name empty. This adds `DATABASE_URL` for you.
+3. Open **Settings → Environment Variables** and add `APP_SECRET`. Your site shows a random value you can use, or make your own with at least 32 characters.
+4. **Save a copy of `APP_SECRET` in your password manager.** Vercel may not show it again, and you need it in step 5. Anyone who has it can get into setup, so don't send it by chat or email.
+5. Open **Deployments**, choose the latest one and select **Redeploy**.
+
+Your site now opens on **Set up Drawbridge**. Leave that page for now and set your web address first.
+
+### 4. Add your own web address
+
+This is for an address like `meet.example.com`. For `example.com/meet-with`, follow [Use your own domain](docs/domain.md#option-b-a-path-on-your-website) instead, then carry on from step 5.
+
+1. In your Vercel project, open **Settings → Domains** and add `meet.example.com`.
+2. Vercel shows you a DNS record. Create it wherever your domain is managed, then wait until Vercel says the domain is set up. This can take a while.
+3. In **Settings → Environment Variables**, add `APP_URL` with the value `https://meet.example.com`.
+4. **Redeploy** as before. New settings only take effect after a redeploy.
+
+From now on, use the new address and not the `vercel.app` one, or sign-in won't work.
+
+Only trying it out? You can skip this step and use the `vercel.app` address. If you add your own later, you'll also have to [update Google or Microsoft](docs/domain.md#update-google-or-microsoft), and links you've already shared will still point to the old address.
+
+### 5. Connect Google or Microsoft
+
+Open your site at its new address and enter `APP_SECRET`. Then open the service your company uses, or do both. The page lists each step and shows the exact redirect address to paste. Check that it starts with your own web address before you copy it.
+
+| | Google Workspace | Microsoft 365 |
+|---|---|---|
+| Where | Google Cloud | Microsoft Entra |
+| Who can sign in | Your organization only: choose **Internal** | Your organization only: choose **this organizational directory only** |
+| Turn on or allow | Google Calendar API | User.Read, offline_access and Calendars.ReadWrite, then **Grant admin consent** |
+| Also, for reminders or booking emails | Gmail API | Mail.Send |
+| What to copy back | Client ID and client secret | Tenant ID, client ID and the client secret's **Value** |
+
+Each person gives access to their own calendar only. Personal Gmail and Outlook.com accounts aren't supported.
+
+### 6. Sign in and make a test booking
+
+1. On the same page, sign in with your work account and allow calendar access. You're now the admin.
+2. Under **Company**, add your name, logo and color.
+3. Under **My booking page**, check your time zone and hours, then save. Hours start as Monday to Friday, 9 to 5.
+4. Open your booking link in a private window and book a meeting using a different email address, such as a personal one.
+5. Check that it's in your calendar and that the invitation arrived, then cancel it with the link in the invitation.
+
+If you don't see a time you expected, your calendar may be busy then. New meeting types also need 12 hours' notice, which you can change under **Meeting types**.
+
+### 7. Invite your team and share your link
+
+1. Under **People**, add each colleague with their work email, then send them the sign-in link shown there. Drawbridge doesn't email them.
+2. Ask them to check their time zone and hours too.
+3. Copy your links from **My booking page** and share them.
+
+### Docker
+
+This replaces steps 1 to 4. Get the code:
 
 ```bash
 git clone https://github.com/BridgeAIConsulting/drawbridge.git
 ```
 
-In the `drawbridge` folder, put `APP_SECRET`, `APP_URL` and `POSTGRES_PASSWORD` (letters and numbers only) in a file called `.env`, then:
+In the `drawbridge` folder, create a file called `.env` with:
+
+| Variable | What to enter |
+|---|---|
+| `APP_SECRET` | At least 32 random characters. Keep a copy, because you need it in step 5. |
+| `APP_URL` | Your final web address, such as `https://meet.example.com` |
+| `POSTGRES_PASSWORD` | A password of letters and numbers only |
+
+Then start it:
 
 ```bash
 docker compose up -d
 ```
 
-Put it behind a reverse proxy that handles HTTPS and sets the `X-Real-IP` header to the visitor's address. The limits on repeat bookings rely on that header.
-
-### 2. Connect Microsoft, Google or both
-
-Open your site. It walks you through registering the app and shows the exact address to paste. You'll probably need someone who can manage Microsoft Entra or Google Cloud for your company.
-
-| | Microsoft 365 | Google Workspace |
-|---|---|---|
-| Who can sign in | Your organization only | Your organization only (choose "Internal") |
-| Permissions | Read your profile, read and change your calendar | Read your profile, see and change your calendar events |
-| Only if a host turns on reminders or booking emails | Send email as you | Send email as you |
-
-Each person gives access to their own calendar only. Personal Gmail and Outlook.com accounts aren't supported.
-
-### 3. Sign in and invite your team
-
-The person who does the setup becomes the admin. Add your colleagues under **People** and send them the sign-in link. Then open your own booking page and book a test meeting.
-
-### 4. Use your own web address
-
-See [Use your own domain](docs/domain.md) for `meet.example.com` or `example.com/meet-with`. Do this before you share links, because changing the address breaks the old ones.
+Point your domain at the server, and put Drawbridge behind a reverse proxy that handles HTTPS and sets the `X-Real-IP` header to the visitor's address. The limits on repeat bookings rely on that header.
 
 ## Links
 
@@ -128,9 +166,9 @@ For a group link:
 |---|---|---|
 | `DATABASE_URL` | Yes | Postgres connection string |
 | `APP_SECRET` | Yes | At least 32 random characters (`openssl rand -base64 32`). Encrypts calendar access and unlocks `/setup`. If you change it, everyone has to reconnect, the Microsoft and Google secrets have to be entered again, and links in old invitations stop working. |
-| `APP_URL` | Except on Vercel | Your site's public address, such as `https://meet.example.com`. It can include a path, such as `https://example.com/meet-with`. On Vercel, set it when you add your own domain. Build again after changing it. |
+| `APP_URL` | Except on Vercel | Your site's public address, such as `https://meet.example.com`. It can include a path, such as `https://example.com/meet-with`. On Vercel, set it in step 4. Redeploy or build again after changing it. |
 
-If you change the address, [update the redirect address](docs/domain.md#update-microsoft-and-google) in Microsoft Entra or Google Cloud too.
+If you change the address later, [update Google or Microsoft](docs/domain.md#update-google-or-microsoft) too.
 
 **Locked out?** This usually means the client secret expired. Go to `/setup`, enter `APP_SECRET` and save a new one.
 
