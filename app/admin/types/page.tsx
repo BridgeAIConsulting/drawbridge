@@ -1,0 +1,76 @@
+import type { Metadata } from "next";
+import { eq } from "drizzle-orm";
+import { ActionForm } from "@/components/ActionForm";
+import { Check, Field, Section } from "@/components/ui";
+import { db } from "@/lib/db";
+import { eventTypes, users, type EventType, type User } from "@/lib/db/schema";
+import { requirePage } from "@/lib/session";
+import { deleteType, saveType } from "../actions";
+
+export const metadata: Metadata = { title: "Meeting types" };
+
+const LOCATIONS = [
+  ["online", "Teams or Google Meet, with a new link for each meeting"],
+  ["link", "The host's own video link, such as Zoom"],
+  ["phone", "Phone (the host calls the guest)"],
+  ["in_person", "In person"],
+] as const;
+
+function TypeForm({ type, team }: { type?: EventType; team: User[] }) {
+  const number = (name: string, label: string, value: number, hint?: string) => (
+    <Field label={label} hint={hint}><input className="field" type="number" name={name} min={0} required defaultValue={value} /></Field>
+  );
+  return (
+    <ActionForm action={saveType.bind(null, type?.id ?? null)} submit={type ? "Save" : "Add meeting type"} className="grid gap-5">
+      <Field label="Name"><input className="field" name="name" required maxLength={80} defaultValue={type?.name} /></Field>
+      <Field label="Description" hint="Optional. Shown when booking and in the invitation."><textarea className="field" name="description" rows={2} maxLength={1000} defaultValue={type?.description ?? ""} /></Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        {number("duration", "Length (minutes)", type?.duration ?? 30)}
+        {number("interval", "Start times every (minutes)", type?.interval ?? 30)}
+        {number("bufferBefore", "Free time before (minutes)", type?.bufferBefore ?? 0)}
+        {number("bufferAfter", "Free time after (minutes)", type?.bufferAfter ?? 0)}
+        {number("minNoticeHours", "Minimum notice (hours)", type?.minNoticeHours ?? 12)}
+        {number("maxDaysAhead", "Bookable up to (days ahead)", type?.maxDaysAhead ?? 60)}
+      </div>
+      <fieldset>
+        <legend className="font-semibold">Ways to meet</legend>
+        <p className="text-sm text-soft">Guests only see the ones their host has set up.</p>
+        {LOCATIONS.map(([id, label]) => <Check key={id} name="locations" value={id} label={label} defaultChecked={type ? type.locations.includes(id) : id === "online"} />)}
+      </fieldset>
+      <Check name="requirePhone" label="Always ask for a phone number" defaultChecked={type?.requirePhone} />
+      <Field label="Invitation title" hint="You can use {meeting}, {guest}, {host} and {company}."><input className="field" name="titleTemplate" required maxLength={200} defaultValue={type?.titleTemplate ?? "{meeting}: {guest} and {host}"} /></Field>
+      <Field label="Link name" hint="Optional. Made from the name if you leave it blank."><input className="field" name="slug" maxLength={60} defaultValue={type?.slug} /></Field>
+      <Field label="Who offers this"><select className="field" name="hosts" defaultValue={type?.hostIds ? "some" : "all"}><option value="all">Everyone</option><option value="some">Only the people ticked below</option></select></Field>
+      <div className="grid sm:grid-cols-2">{team.map((u) => <Check key={u.id} name="hostIds" value={u.id} label={u.name} defaultChecked={type?.hostIds?.includes(u.id)} />)}</div>
+      <Check name="active" label="Open for booking" defaultChecked={type?.active ?? true} />
+    </ActionForm>
+  );
+}
+
+export default async function TypesPage() {
+  await requirePage("admin");
+  const [types, team] = await Promise.all([
+    db().select().from(eventTypes).orderBy(eventTypes.duration, eventTypes.name),
+    db().select().from(users).where(eq(users.status, "active")).orderBy(users.name),
+  ]);
+  return (
+    <>
+      <h1 className="pt-6 pb-8 text-4xl font-bold">Meeting types</h1>
+      <Section title="Your meeting types">
+        {!types.length && <p className="text-soft">None yet. Add your first one below.</p>}
+        <div className="grid gap-3">
+          {types.map((t) => (
+            <details key={t.id} className="rounded-md border border-line">
+              <summary className="flex min-h-14 items-center justify-between gap-4 px-5 font-bold">{t.name}<span className="font-normal text-soft">{t.active ? `${t.duration} min` : "Closed"}</span></summary>
+              <div className="border-t border-line p-5">
+                <TypeForm type={t} team={team} />
+                <ActionForm action={deleteType.bind(null, t.id)} submit="Delete" plain className="mt-4" confirm={`Delete "${t.name}"? Meetings already booked stay in the calendar, but guests won't be able to reschedule them online.`} />
+              </div>
+            </details>
+          ))}
+        </div>
+      </Section>
+      <Section title="Add a meeting type"><TypeForm key={types.length} team={team} /></Section>
+    </>
+  );
+}
